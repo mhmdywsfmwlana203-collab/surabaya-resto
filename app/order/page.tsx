@@ -25,11 +25,20 @@ import {
   UtensilsCrossed,
   ZoomIn,
   AlertCircle,
+  Globe,
+  ChevronDown,
+  Award,
+  Users,
+  ArrowRight,
+  CheckCircle2,
+  Info,
 } from "lucide-react";
 
 const API_URL =
   "https://script.google.com/macros/s/AKfycbyo4AvGAW9tU9tU_5G88VQU8XtPiiU4Fqyi46NPPKEh4vN002VPfEfvcvF3dTpLnd_9/exec";
 const WHATSAPP_NUMBER = "201501974537";
+
+type Lang = "id" | "en" | "ar";
 
 const CATEGORIES = [
   "Semua",
@@ -41,61 +50,520 @@ const CATEGORIES = [
   "Minuman",
 ];
 
-// Definisi Opsi Varian Instan (Pop-up)
+const CATEGORY_LABELS: Record<string, Record<Lang, string>> = {
+  Semua: { id: "Semua", en: "All", ar: "الكل" },
+  Ayam: { id: "Ayam", en: "Chicken", ar: "دجاج" },
+  Ikan: { id: "Ikan", en: "Fish", ar: "سمك" },
+  "Aneka Nasi Goreng": {
+    id: "Aneka Nasi Goreng",
+    en: "Fried Rice",
+    ar: "أرز مقلي",
+  },
+  "Aneka Mie": { id: "Aneka Mie", en: "Noodles", ar: "نودلز" },
+  "Menu Spesial": { id: "Menu Spesial", en: "Special Menu", ar: "قائمة خاصة" },
+  Minuman: { id: "Minuman", en: "Drinks", ar: "مشروبات" },
+};
+
+const CATERING_HISTORY: {
+  title: Record<Lang, string>;
+  detail: Record<Lang, string>;
+}[] = [
+  {
+    title: {
+      id: "Acara Perkemahan Pramuka di Obour",
+      en: "Scout Camping Event in Obour",
+      ar: "مخيم الكشافة في العبور",
+    },
+    detail: {
+      id: "200 porsi Nasi Ayam Bakar 1/4",
+      en: "200 portions of 1/4 Grilled Chicken with Rice",
+      ar: "200 وجبة أرز مع ربع دجاج مشوي",
+    },
+  },
+  {
+    title: {
+      id: "Acara Wisuda",
+      en: "Graduation Ceremony",
+      ar: "حفل التخرج",
+    },
+    detail: {
+      id: "300 porsi Nasi Ayam Goreng 1/4 + Tempe Bacem",
+      en: "300 portions of 1/4 Fried Chicken with Rice + Sweet Braised Tempeh",
+      ar: "300 وجبة أرز مع ربع دجاج مقلي + تمبيه باسيم",
+    },
+  },
+  {
+    title: {
+      id: "Pesanan Ibu-ibu DWP KBRI Cairo",
+      en: "DWP Indonesian Embassy Cairo",
+      ar: "سيدات السفارة الإندونيسية بالقاهرة (DWP)",
+    },
+    detail: {
+      id: "8–10 ekor Bebek Ungkep, 4 ekor Bebek Goreng, 2 ekor Bebek Bakar, 4 ekor Ayam Bakar, 10 ekor Lele Goreng",
+      en: "8–10 Seasoned Ducks, 4 Fried Ducks, 2 Grilled Ducks, 4 Grilled Chickens, 10 Fried Catfish",
+      ar: "8–10 بط متبل، 4 بط مقلي، 2 بط مشوي، 4 دجاج مشوي، 10 سمك قرموط مقلي",
+    },
+  },
+  {
+    title: {
+      id: "Acara di Aula KMNTB",
+      en: "Event at KMNTB Hall",
+      ar: "فعالية في قاعة KMNTB",
+    },
+    detail: {
+      id: "80 porsi Nasi Ayam Bakar 1/8 & 65 porsi Nasi Ayam Balado 1/8",
+      en: "80 portions of 1/8 Grilled Chicken Rice & 65 portions of 1/8 Balado Chicken Rice",
+      ar: "80 وجبة أرز دجاج مشوي 1/8 و 65 وجبة أرز دجاج بالادو 1/8",
+    },
+  },
+  {
+    title: {
+      id: "Sekolah Indonesia Cairo",
+      en: "Indonesian School in Cairo (SIC)",
+      ar: "المدرسة الإندونيسية بالقاهرة",
+    },
+    detail: {
+      id: "50 porsi Nasi Ayam Bakar 1/4 serta beberapa porsi Bebek Goreng & Bebek Bakar 1/4",
+      en: "50 portions of 1/4 Grilled Chicken Rice & assorted 1/4 Fried and Grilled Duck portions",
+      ar: "50 وجبة أرز مع ربع دجاج مشوي ووجبات متنوعة من ربع البط المقلي والمشوي",
+    },
+  },
+  {
+    title: {
+      id: "Racana Pandega KBRI Cairo",
+      en: "Racana Pandega Indonesian Embassy Cairo",
+      ar: "كشافة راكانا بانديجا - السفارة الإندونيسية بالقاهرة",
+    },
+    detail: {
+      id: "75 porsi Nasi Ayam Bakar 1/8",
+      en: "75 portions of 1/8 Grilled Chicken with Rice",
+      ar: "75 وجبة أرز مع دجاج مشوي 1/8",
+    },
+  },
+];
+
+const TRANSLATIONS = {
+  id: {
+    trustedSince: "Dipercaya Sejak Tahun 2017",
+    welcomeSub: "Cita rasa masakan Nusantara autentik di Hay Sabi, Kairo.",
+    enterMenuBtn: "Lihat Menu & Pesan Sekarang",
+    cateringTitle: "Riwayat Katering Kami",
+    andManyMore: "Dan masih banyak lagi pesanan katering & acara lainnya...",
+    staffTitle: "Tim Bertugas Hari Ini",
+    profileBtn: "Profil & Katering",
+    open: "● BUKA",
+    closed: "● TUTUP",
+    searchPlaceholder: "Cari ayam geprek, nasi goreng, mie, es teh...",
+    closedTitle: "Surabaya Resto sedang TUTUP sementara.",
+    openHours: "Jam operasional harian:",
+    bestSeller: "Menu Terlaris",
+    swipe: "Geser →",
+    notFound: "Menu tidak ditemukan.",
+    choose: "Pilih",
+    add: "Tambah",
+    totalOrder: "Total Pesanan",
+    checkout: "Checkout →",
+    itemNoteLabel: "Catatan untuk Menu Ini (Opsional)",
+    itemNotePlaceholder:
+      "Contoh: Bagian paha, sambal dipisah, tidak pakai kecap...",
+    addToCartBtn: "+ Masukkan ke Keranjang",
+    selectVariantAlert: "Silakan pilih salah satu varian terlebih dahulu.",
+    confirmOrder: "Konfirmasi Pesanan",
+    notePrefix: "Catatan:",
+    customerNameLabel: "Nama Pemesan *",
+    customerNamePlaceholder: "Masukkan nama Anda",
+    serviceTypeLabel: "Jenis Layanan *",
+    delivery: "Delivery",
+    takeAway: "Take Away",
+    dineIn: "Dine In",
+    deliveryAreaLabel: "Area Pengantaran *",
+    haySabi: "Hay Sabi",
+    outsideHaySabi: "Luar Hay Sabi",
+    freeDeliveryMsg: (min: number) =>
+      `🎉 Selamat! Pesanan Anda ≥ ${min} LE — GRATIS Tausil area Hay Sabi.`,
+    paidDeliveryMsg: (fee: number, min: number) =>
+      `ℹ️ Ongkir Tausil Hay Sabi: ${fee} LE (Gratis jika belanja ≥ ${min} LE).`,
+    outsideWarning:
+      "⚠️ Surabaya Resto fokus melayani area Hay Sabi. Untuk luar Hay Sabi terdapat minimal order — silakan konfirmasi ke admin via WhatsApp.",
+    addressLabel: "Alamat Lengkap Pengiriman *",
+    addressPlaceholder: "Contoh: Hay Sabi, Jl. Thoha Dinari No. 10, Lantai 3",
+    mapsLabel: "Link Google Maps / Lokasi (Sangat Dianjurkan)",
+    mapsPlaceholder: "Tempel link Google Maps di sini...",
+    mapsHelper:
+      "📍 Sertakan link Google Maps agar pentausil lebih cepat sampai (atau kirim Shareloc langsung saat chat WhatsApp).",
+    pickupLocationLabel: "📍 Lokasi Pengambilan:",
+    pickupLocationAddress: "Surabaya Resto — Jl. Thoha Dinari No. 26, Hay Sabi",
+    pickupTimeLabel: "Jam Pengambilan *",
+    seatingAreaLabel: "Pilih Area Tempat Duduk *",
+    regularArea: "Luar (Reguler)",
+    vipArea: "Ruang VIP",
+    vipNotice:
+      "⭐ Ketentuan Ruang VIP: Minimal 5 orang untuk dine in di Ruang VIP.",
+    guestsLabel: "Jumlah Orang / Jam Kedatangan (Opsional)",
+    guestsPlaceholderVip: "Contoh: 6 orang, jam 13.00",
+    guestsPlaceholderReg: "Contoh: 2 orang / Meja 04",
+    paymentMethodLabel: "Metode Pembayaran *",
+    cash: "Cash",
+    instapay: "InstaPay",
+    qris: "QRIS",
+    transferBsi: "Transfer BSI",
+    instapayTitle: "Transfer via InstaPay",
+    instapayTotalLabel: "Total Transfer (LE):",
+    instapayNote: "Kirim bukti transfer InstaPay saat konfirmasi di WhatsApp.",
+    bankPrefix: "Bank",
+    accountHolderPrefix: "a.n.",
+    copied: "Tersalin",
+    copy: "Salin",
+    totalTransferLabel: "Total Transfer (Rate 2,6):",
+    scanQrisTitle: "Scan QRIS Surabaya Resto",
+    totalPayRateLabel: "Total Bayar (Rate 2,6):",
+    downloadQris: "Unduh Gambar QRIS",
+    additionalNotesLabel: "Catatan Tambahan (Opsional)",
+    subtotal: "Subtotal",
+    deliveryFee: "Tausil",
+    askAdmin: "Tanya Admin",
+    free: "GRATIS",
+    totalPay: "Total Bayar",
+    rateNote: (method: string, le: number) => `*Rate ${method}: ${le} LE ÷ 2,6`,
+    submitting: "Mencatat Pesanan...",
+    sendWa: "Kirim Pesanan ke WhatsApp",
+    alertName: "Mohon isi nama pemesan.",
+    alertAddress: "Mohon isi alamat pengiriman.",
+    alertPickup: "Mohon isi perkiraan jam pengambilan.",
+    sharelocReminder: "(Mohon kirim Shareloc di WA)",
+    waHeader: "*PESANAN BARU - SURABAYA RESTO*",
+    waName: "Nama",
+    waService: "Layanan",
+    waDetail: "Detail",
+    waPayment: "Pembayaran",
+    waCurrency: "Mata Uang",
+    waDetailsTitle: "Rincian Pesanan",
+    waSubtotal: "Subtotal",
+    waDeliveryHaySabi: "Tausil (Hay Sabi)",
+    waDeliveryOutside: "Tausil (Luar Hay Sabi)",
+    waConfirmAdmin: "Konfirmasi Admin",
+    waTotal: "TOTAL BAYAR",
+    waGeneralNotes: "Catatan Umum",
+    waThanks: "Terima kasih! 🙏",
+  },
+  en: {
+    trustedSince: "Trusted Since 2017",
+    welcomeSub: "Authentic Indonesian cuisine in Hay Sabi, Cairo.",
+    enterMenuBtn: "View Menu & Order Now",
+    cateringTitle: "Our Catering History",
+    andManyMore: "And many more catering orders & events...",
+    staffTitle: "Staff on Duty Today",
+    profileBtn: "Profile & Catering",
+    open: "● OPEN",
+    closed: "● CLOSED",
+    searchPlaceholder: "Search fried chicken, fried rice, noodles, iced tea...",
+    closedTitle: "Surabaya Resto is currently CLOSED.",
+    openHours: "Daily opening hours:",
+    bestSeller: "Best Sellers",
+    swipe: "Swipe →",
+    notFound: "Menu not found.",
+    choose: "Choose",
+    add: "Add",
+    totalOrder: "Order Total",
+    checkout: "Checkout →",
+    itemNoteLabel: "Note for This Item (Optional)",
+    itemNotePlaceholder:
+      "Example: Thigh part, sambal on the side, no sweet soy sauce...",
+    addToCartBtn: "+ Add to Cart",
+    selectVariantAlert: "Please select a variant first.",
+    confirmOrder: "Order Confirmation",
+    notePrefix: "Note:",
+    customerNameLabel: "Customer Name *",
+    customerNamePlaceholder: "Enter your name",
+    serviceTypeLabel: "Service Type *",
+    delivery: "Delivery",
+    takeAway: "Take Away",
+    dineIn: "Dine In",
+    deliveryAreaLabel: "Delivery Area *",
+    haySabi: "Hay Sabi",
+    outsideHaySabi: "Outside Hay Sabi",
+    freeDeliveryMsg: (min: number) =>
+      `🎉 Yay! Orders ≥ ${min} LE get FREE delivery in Hay Sabi.`,
+    paidDeliveryMsg: (fee: number, min: number) =>
+      `ℹ️ Hay Sabi delivery fee: ${fee} LE (Free for orders ≥ ${min} LE).`,
+    outsideWarning:
+      "⚠️ Surabaya Resto primarily serves Hay Sabi. Orders outside Hay Sabi have a minimum order — please confirm with admin via WhatsApp.",
+    addressLabel: "Full Delivery Address *",
+    addressPlaceholder: "Example: Hay Sabi, Thoha Dinari St. No. 10, 3rd Floor",
+    mapsLabel: "Google Maps Link / Location (Recommended)",
+    mapsPlaceholder: "Paste your Google Maps link here...",
+    mapsHelper:
+      "📍 Include a Google Maps link for faster delivery (or share your live location directly on WhatsApp).",
+    pickupLocationLabel: "📍 Pickup Location:",
+    pickupLocationAddress: "Surabaya Resto — Thoha Dinari St. No. 26, Hay Sabi",
+    pickupTimeLabel: "Pickup Time *",
+    seatingAreaLabel: "Select Seating Area *",
+    regularArea: "Regular Area",
+    vipArea: "VIP Room",
+    vipNotice: "⭐ VIP Room policy: Minimum 5 guests for VIP Room dine-in.",
+    guestsLabel: "Number of Guests / Arrival Time (Optional)",
+    guestsPlaceholderVip: "Example: 6 guests, 1:00 PM",
+    guestsPlaceholderReg: "Example: 2 guests / Table 04",
+    paymentMethodLabel: "Payment Method *",
+    cash: "Cash",
+    instapay: "InstaPay",
+    qris: "QRIS",
+    transferBsi: "BSI Transfer",
+    instapayTitle: "Transfer via InstaPay",
+    instapayTotalLabel: "Total Transfer (LE):",
+    instapayNote: "Please send your InstaPay transfer receipt via WhatsApp.",
+    bankPrefix: "Bank",
+    accountHolderPrefix: "Account Name:",
+    copied: "Copied",
+    copy: "Copy",
+    totalTransferLabel: "Transfer Total (Rate 2.6):",
+    scanQrisTitle: "Scan Surabaya Resto QRIS",
+    totalPayRateLabel: "Total to Pay (Rate 2.6):",
+    downloadQris: "Download QRIS Image",
+    additionalNotesLabel: "Additional Notes (Optional)",
+    subtotal: "Subtotal",
+    deliveryFee: "Delivery",
+    askAdmin: "Ask Admin",
+    free: "FREE",
+    totalPay: "Total Payment",
+    rateNote: (method: string, le: number) => `*${method} Rate: ${le} LE ÷ 2.6`,
+    submitting: "Saving Order...",
+    sendWa: "Send Order to WhatsApp",
+    alertName: "Please enter your name.",
+    alertAddress: "Please enter your delivery address.",
+    alertPickup: "Please enter your estimated pickup time.",
+    sharelocReminder: "(Please share location on WA)",
+    waHeader: "*NEW ORDER - SURABAYA RESTO*",
+    waName: "Name",
+    waService: "Service",
+    waDetail: "Details",
+    waPayment: "Payment",
+    waCurrency: "Currency",
+    waDetailsTitle: "Order Details",
+    waSubtotal: "Subtotal",
+    waDeliveryHaySabi: "Delivery (Hay Sabi)",
+    waDeliveryOutside: "Delivery (Outside Hay Sabi)",
+    waConfirmAdmin: "Confirm with Admin",
+    waTotal: "TOTAL PAYMENT",
+    waGeneralNotes: "Additional Notes",
+    waThanks: "Thank you! 🙏",
+  },
+  ar: {
+    trustedSince: "موثوق به منذ عام 2017",
+    welcomeSub: "مذاق المطبخ الإندونيسي الأصيل في الحي السابع، القاهرة.",
+    enterMenuBtn: "تصفح القائمة واطلب الآن",
+    cateringTitle: "سجل خدمات الكاترينج والولائم",
+    andManyMore: "وغيرها الكثير من الطلبات والمناسبات...",
+    staffTitle: "فريق العمل اليوم",
+    profileBtn: "نبذة عنا",
+    open: "● مفتوح",
+    closed: "● مغلق",
+    searchPlaceholder: "ابحث عن دجاج، أرز مقلي، نودلز، شاي مثلج...",
+    closedTitle: "مطعم سورابايا مغلق مؤقتاً الآن.",
+    openHours: "ساعات العمل اليومية:",
+    bestSeller: "الأكثر مبيعاً",
+    swipe: "← اسحب",
+    notFound: "لم يتم العثور على الصنف.",
+    choose: "اختر",
+    add: "إضافة",
+    totalOrder: "إجمالي الطلب",
+    checkout: "إتمام الطلب ←",
+    itemNoteLabel: "ملاحظة لهذا الصنف (اختياري)",
+    itemNotePlaceholder: "مثال: بدون شطة، الصوص جانبي، بدون صويا حلوة...",
+    addToCartBtn: "+ أضف إلى السلة",
+    selectVariantAlert: "يرجى اختيار أحد الخيارات أولاً.",
+    confirmOrder: "تأكيد الطلب",
+    notePrefix: "ملاحظة:",
+    customerNameLabel: "اسم العميل *",
+    customerNamePlaceholder: "أدخل اسمك",
+    serviceTypeLabel: "نوع الخدمة *",
+    delivery: "توصيل",
+    takeAway: "استلام",
+    dineIn: "صالة المطعم",
+    deliveryAreaLabel: "منطقة التوصيل *",
+    haySabi: "الحي السابع",
+    outsideHaySabi: "خارج الحي السابع",
+    freeDeliveryMsg: (min: number) =>
+      `🎉 رائع! طلبك ≥ ${min} جنيه — التوصيل مجاني داخل الحي السابع.`,
+    paidDeliveryMsg: (fee: number, min: number) =>
+      `ℹ️ رسوم التوصيل للحي السابع: ${fee} جنيه (مجاني للطلبات ≥ ${min} جنيه).`,
+    outsideWarning:
+      "⚠️ مطعم سورابايا يخدم الحي السابع بشكل أساسي. للطلبات خارج الحي السابع يوجد حد أدنى — يرجى التأكيد مع الإدارة عبر واتساب.",
+    addressLabel: "عنوان التوصيل بالتفصيل *",
+    addressPlaceholder: "مثال: الحي السابع، شارع طه الديناري رقم 10، الدور 3",
+    mapsLabel: "رابط خرائط جوجل / الموقع (يُفضل إضافته)",
+    mapsPlaceholder: "الصق رابط خرائط جوجل هنا...",
+    mapsHelper:
+      "📍 أرفق رابط خرائط جوجل لوصول أسرع (أو أرسل موقعك مباشرة عبر واتساب).",
+    pickupLocationLabel: "📍 موقع الاستلام:",
+    pickupLocationAddress: "مطعم سورابايا — شارع طه الديناري رقم 26، الحي السابع",
+    pickupTimeLabel: "وقت الاستلام *",
+    seatingAreaLabel: "اختر منطقة الجلوس *",
+    regularArea: "الصالة العادية",
+    vipArea: "غرفة VIP",
+    vipNotice: "⭐ شروط غرفة VIP: الحد الأدنى 5 أشخاص للجلوس في غرفة VIP.",
+    guestsLabel: "عدد الأشخاص / وقت الوصول (اختياري)",
+    guestsPlaceholderVip: "مثال: 6 أشخاص، الساعة 1:00 ظهراً",
+    guestsPlaceholderReg: "مثال: شخصان / طاولة 04",
+    paymentMethodLabel: "طريقة الدفع *",
+    cash: "كاش",
+    instapay: "إنستا باي",
+    qris: "QRIS",
+    transferBsi: "تحويل BSI",
+    instapayTitle: "التحويل عبر إنستا باي (InstaPay)",
+    instapayTotalLabel: "المبلغ المطلوب (جنيه):",
+    instapayNote: "يرجى إرسال صورة إيصال التحويل عبر واتساب.",
+    bankPrefix: "بنك",
+    accountHolderPrefix: "باسم:",
+    copied: "تم النسخ",
+    copy: "نسخ",
+    totalTransferLabel: "إجمالي التحويل (سعر الصرف 2.6):",
+    scanQrisTitle: "امسح رمز QRIS لمطعم سورابايا",
+    totalPayRateLabel: "المبلغ المطلوب (سعر الصرف 2.6):",
+    downloadQris: "تحميل صورة QRIS",
+    additionalNotesLabel: "ملاحظات إضافية (اختياري)",
+    subtotal: "المجموع الفرعي",
+    deliveryFee: "التوصيل",
+    askAdmin: "حسب الاتفاق",
+    free: "مجاني",
+    totalPay: "الإجمالي النهائي",
+    rateNote: (method: string, le: number) =>
+      `*سعر صرف ${method}: ${le} جنيه ÷ 2.6`,
+    submitting: "جاري تسجيل الطلب...",
+    sendWa: "إرسال الطلب عبر واتساب",
+    alertName: "يرجى إدخال اسم العميل.",
+    alertAddress: "يرجى إدخال عنوان التوصيل.",
+    alertPickup: "يرجى تحديد وقت الاستلام.",
+    sharelocReminder: "(يرجى إرسال الموقع عبر واتساب)",
+    waHeader: "*طلب جديد - مطعم سورابايا*",
+    waName: "الاسم",
+    waService: "الخدمة",
+    waDetail: "التفاصيل",
+    waPayment: "الدفع",
+    waCurrency: "العملة",
+    waDetailsTitle: "تفاصيل الطلب",
+    waSubtotal: "المجموع الفرعي",
+    waDeliveryHaySabi: "التوصيل (الحي السابع)",
+    waDeliveryOutside: "التوصيل (خارج الحي السابع)",
+    waConfirmAdmin: "تأكيد مع الإدارة",
+    waTotal: "الإجمالي النهائي",
+    waGeneralNotes: "ملاحظات عامة",
+    waThanks: "شكراً لطلبكم! 🙏",
+  },
+};
+
 const VARIANT_OPTIONS: Record<
   string,
-  { title: string; options: { label: string; desc: string }[] }
+  {
+    title: Record<Lang, string>;
+    options: {
+      value: string;
+      label: Record<Lang, string>;
+      desc: Record<Lang, string>;
+    }[];
+  }
 > = {
   nasgor: {
-    title: "Pilih Rasa Nasi Goreng *",
+    title: {
+      id: "Pilih Rasa Nasi Goreng *",
+      en: "Choose Fried Rice Flavor *",
+      ar: "اختر نكهة الأرز المقلي *",
+    },
     options: [
       {
-        label: "China",
-        desc: "Nasi goreng tanpa saos dan kecap, rasanya gurih dan tidak pedas",
+        value: "China",
+        label: { id: "China", en: "Chinese Style", ar: "أرز مقلي صيني" },
+        desc: {
+          id: "Nasi goreng tanpa saos dan kecap, rasanya gurih dan tidak pedas",
+          en: "Savory, non-spicy fried rice cooked without sweet soy or chili sauce",
+          ar: "أرز مقلي بدون صلصة أو صويا، طعم لذيذ وغير حار",
+        },
       },
       {
-        label: "Kampung",
-        desc: "Nasi goreng original dengan racikan khas Surabaya Resto",
+        value: "Kampung",
+        label: { id: "Kampung", en: "Kampung (Original)", ar: "أرز مقلي تقليدي" },
+        desc: {
+          id: "Nasi goreng original dengan racikan khas Surabaya Resto",
+          en: "Original traditional fried rice with Surabaya Resto signature spices",
+          ar: "أرز مقلي أصلي بتتبيلة مطعم سورابايا الخاصة",
+        },
       },
       {
-        label: "Pedas",
-        desc: "Nasi goreng original dengan tambahan rasa pedas yang menggugah selera dan bikin nagih",
+        value: "Pedas",
+        label: { id: "Pedas", en: "Spicy", ar: "حار" },
+        desc: {
+          id: "Nasi goreng original dengan tambahan rasa pedas yang menggugah selera dan bikin nagih",
+          en: "Signature fried rice with an extra spicy kick",
+          ar: "أرز مقلي أصلي مع إضافة نكهة حارة شهية",
+        },
       },
     ],
   },
   mie: {
-    title: "Pilih Jenis Mie *",
+    title: {
+      id: "Pilih Jenis Mie *",
+      en: "Choose Noodle Type *",
+      ar: "اختر نوع النودلز *",
+    },
     options: [
       {
-        label: "Mie Mamak",
-        desc: "Mie kwetiau dengan rasa gurih yang menggugah selera",
+        value: "Mie Mamak",
+        label: { id: "Mie Mamak", en: "Mie Mamak", ar: "مي ماماك" },
+        desc: {
+          id: "Mie kwetiau dengan rasa gurih yang menggugah selera",
+          en: "Flat rice noodles cooked in rich savory seasoning",
+          ar: "نودلز عريضة بمذاق غني ولذيذ",
+        },
       },
       {
-        label: "Mie Bonek",
-        desc: "Mie kwetiau dengan rasa pedas yang khas dan tetap gurih",
+        value: "Mie Bonek",
+        label: { id: "Mie Bonek", en: "Mie Bonek (Spicy)", ar: "مي بونيك (حار)" },
+        desc: {
+          id: "Mie kwetiau dengan rasa pedas yang khas dan tetap gurih",
+          en: "Spicy and savory flat rice noodles with a bold kick",
+          ar: "نودلز عريضة بمذاق حار ومميز",
+        },
       },
       {
-        label: "Indomie",
-        desc: "Indomie dengan bumbu racikan khas Surabaya Resto",
+        value: "Indomie",
+        label: { id: "Indomie", en: "Indomie", ar: "إندومي" },
+        desc: {
+          id: "Indomie dengan bumbu racikan khas Surabaya Resto",
+          en: "Indomie prepared with Surabaya Resto special spices",
+          ar: "إندومي بتتبيلة مطعم سورابايا الخاصة",
+        },
       },
     ],
   },
   ikan: {
-    title: "Pilih Olahan Ikan *",
+    title: {
+      id: "Pilih Olahan Ikan *",
+      en: "Choose Fish Style *",
+      ar: "اختر طريقة طهي السمك *",
+    },
     options: [
       {
-        label: "Goreng",
-        desc: "Ikan digoreng renyah dengan bumbu kuning khas Nusantara",
+        value: "Goreng",
+        label: { id: "Goreng", en: "Fried", ar: "مقلي" },
+        desc: {
+          id: "Ikan digoreng renyah dengan bumbu kuning khas Nusantara",
+          en: "Crispy fried fish marinated in traditional Indonesian yellow spices",
+          ar: "سمك مقلي مقرمش بتتبيلة البهارات الإندونيسية الصفراء",
+        },
       },
       {
-        label: "Bakar",
-        desc: "Ikan dibakar dengan olesan bumbu kecap rempah meresap",
+        value: "Bakar",
+        label: { id: "Bakar", en: "Grilled", ar: "مشوي" },
+        desc: {
+          id: "Ikan dibakar dengan olesan bumbu kecap rempah meresap",
+          en: "Grilled fish glazed with rich spiced sweet soy sauce",
+          ar: "سمك مشوي بصلصة الصويا الحلوة والبهارات العطرية",
+        },
       },
     ],
   },
 };
 
-// Otomatis ubah link Google Drive biasa jadi gambar yang cepat dimuat
 function getDirectImageUrl(url?: string): string {
   if (!url || typeof url !== "string") return "";
   const trimmed = url.trim();
@@ -109,7 +577,6 @@ function getDirectImageUrl(url?: string): string {
   return trimmed;
 }
 
-// Placeholder ikon sesuai kategori jika foto belum diupload
 function CategoryPlaceholder({ kategori }: { kategori: string }) {
   const k = (kategori || "").toLowerCase();
   if (k.includes("ayam"))
@@ -127,10 +594,16 @@ interface MenuItem {
   id: string;
   kategori: string;
   nama: string;
+  nama_en?: string;
+  nama_ar?: string;
   varian: string;
+  varian_en?: string;
+  varian_ar?: string;
   harga_le: number;
   harga_idr: number;
   deskripsi?: string;
+  deskripsi_en?: string;
+  deskripsi_ar?: string;
   gambar?: string;
   tersedia?: boolean | string;
   opsi_varian?: string;
@@ -141,11 +614,20 @@ interface ConfigData {
   status_toko?: string;
   jam_buka?: string;
   info_promo?: string;
+  info_promo_en?: string;
+  info_promo_ar?: string;
   bank_nama?: string;
   bank_norek?: string;
   bank_an?: string;
   min_free_ongkir?: number | string;
   ongkir_sabi?: number | string;
+  instapay_nomor?: string | number;
+  koki_pagi?: string;
+  koki_siang?: string;
+  admin?: string;
+  tausil?: string;
+  askok?: string;
+  pramusaji?: string;
 }
 
 interface CartItem {
@@ -162,13 +644,26 @@ export default function OrderPage() {
     status_toko: "BUKA",
     jam_buka: "11:00 - 20:00",
     info_promo: "Gratis Tausil Area Hay Sabi min. 150 LE! (< 150 LE ongkir 5 LE)",
+    info_promo_en: "Free Delivery in Hay Sabi min. 150 LE! (< 150 LE fee 5 LE)",
+    info_promo_ar:
+      "توصيل مجاني داخل الحي السابع لطلبات 150 جنيه فأكثر! (أقل من 150 جنيه رسوم 5 جنيه)",
     bank_nama: "BSI",
     bank_norek: "7200147458",
     bank_an: "Fatkhur Rohman",
     min_free_ongkir: 150,
     ongkir_sabi: 5,
+    instapay_nomor: "01550574048",
+    koki_pagi: "",
+    koki_siang: "",
+    admin: "",
+    tausil: "",
+    askok: "",
+    pramusaji: "",
   });
 
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [lang, setLang] = useState<Lang>("id");
+  const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("Semua");
   const [searchQuery, setSearchQuery] = useState("");
@@ -176,25 +671,109 @@ export default function OrderPage() {
   const [cart, setCart] = useState<Record<string, CartItem>>({});
 
   // Modal States
-  const [activeVariantItem, setActiveVariantItem] = useState<MenuItem | null>(null);
+  const [activeVariantItem, setActiveVariantItem] = useState<MenuItem | null>(
+    null
+  );
   const [selectedVariantOpt, setSelectedVariantOpt] = useState("");
   const [itemNoteInput, setItemNoteInput] = useState("");
-  const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
+  const [lightboxImg, setLightboxImg] = useState<{
+    src: string;
+    title: string;
+  } | null>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [copiedRek, setCopiedRek] = useState(false);
+  const [copiedInstaPay, setCopiedInstaPay] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form Data Pemesan
   const [customerName, setCustomerName] = useState("");
-  const [orderType, setOrderType] = useState<"Delivery" | "Take away" | "Dine in">("Delivery");
-  const [deliveryArea, setDeliveryArea] = useState<"Hay Sabi" | "Luar Hay Sabi">("Hay Sabi");
+  const [orderType, setOrderType] = useState<
+    "Delivery" | "Take away" | "Dine in"
+  >("Delivery");
+  const [deliveryArea, setDeliveryArea] = useState<
+    "Hay Sabi" | "Luar Hay Sabi"
+  >("Hay Sabi");
   const [addressInput, setAddressInput] = useState("");
   const [mapsLink, setMapsLink] = useState("");
   const [pickupTime, setPickupTime] = useState("");
-  const [dineInArea, setDineInArea] = useState<"Luar (Reguler)" | "Ruang VIP">("Luar (Reguler)");
+  const [dineInArea, setDineInArea] = useState<"Luar (Reguler)" | "Ruang VIP">(
+    "Luar (Reguler)"
+  );
   const [dineInGuests, setDineInGuests] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"Cash" | "QRIS" | "Transfer BSI">("Cash");
+  const [paymentMethod, setPaymentMethod] = useState<
+    "Cash" | "InstaPay" | "QRIS" | "Transfer BSI"
+  >("Cash");
   const [orderNotes, setOrderNotes] = useState("");
+
+  const t = TRANSLATIONS[lang];
+
+  // Format nomor InstaPay agar angka 0 di depan selalu terjaga
+  const instapayNumber = useMemo(() => {
+    const raw = String(config.instapay_nomor || "01550574048").trim();
+    if (/^1\d{9}$/.test(raw)) return `0${raw}`;
+    return raw;
+  }, [config.instapay_nomor]);
+
+  // Daftar 6 pembagian peran pekerja dari tab Config
+  const staffRoles = useMemo(() => {
+    const roles: { key: keyof ConfigData; label: Record<Lang, string> }[] = [
+      {
+        key: "koki_pagi",
+        label: { id: "Koki Pagi", en: "Morning Chef", ar: "طباخ الصباح" },
+      },
+      {
+        key: "koki_siang",
+        label: { id: "Koki Siang", en: "Afternoon Chef", ar: "طباخ الظهر" },
+      },
+      { key: "admin", label: { id: "Admin", en: "Admin", ar: "الإدارة" } },
+      {
+        key: "tausil",
+        label: { id: "Tausil", en: "Delivery", ar: "التوصيل" },
+      },
+      {
+        key: "askok",
+        label: { id: "Askok", en: "Kitchen Asst.", ar: "مساعد طباخ" },
+      },
+      {
+        key: "pramusaji",
+        label: { id: "Pramusaji", en: "Server", ar: "نادل" },
+      },
+    ];
+    return roles
+      .map((r) => ({
+        role: r.label[lang],
+        name: String(config[r.key] || "").trim(),
+      }))
+      .filter((r) => r.name && r.name !== "-");
+  }, [config, lang]);
+
+  const getMenuName = (item: MenuItem) => {
+    if (lang === "en" && item.nama_en?.trim()) return item.nama_en.trim();
+    if (lang === "ar" && item.nama_ar?.trim()) return item.nama_ar.trim();
+    return item.nama;
+  };
+
+  const getMenuDesc = (item: MenuItem) => {
+    if (lang === "en" && item.deskripsi_en?.trim())
+      return item.deskripsi_en.trim();
+    if (lang === "ar" && item.deskripsi_ar?.trim())
+      return item.deskripsi_ar.trim();
+    return item.deskripsi || "";
+  };
+
+  const getMenuVariant = (item: MenuItem) => {
+    if (lang === "en" && item.varian_en?.trim()) return item.varian_en.trim();
+    if (lang === "ar" && item.varian_ar?.trim()) return item.varian_ar.trim();
+    return item.varian || "";
+  };
+
+  const getPromoText = () => {
+    if (lang === "en" && config.info_promo_en?.trim())
+      return config.info_promo_en;
+    if (lang === "ar" && config.info_promo_ar?.trim())
+      return config.info_promo_ar;
+    return config.info_promo || "";
+  };
 
   useEffect(() => {
     async function fetchData() {
@@ -216,7 +795,8 @@ export default function OrderPage() {
     fetchData();
   }, []);
 
-  const isStoreOpen = String(config.status_toko || "BUKA").toUpperCase() === "BUKA";
+  const isStoreOpen =
+    String(config.status_toko || "BUKA").toUpperCase() === "BUKA";
   const minFreeOngkir = Number(config.min_free_ongkir) || 150;
   const ongkirSabiLE = Number(config.ongkir_sabi) || 5;
 
@@ -237,19 +817,23 @@ export default function OrderPage() {
   }, [menuItems]);
 
   const filteredMenu = useMemo(() => {
+    const q = searchQuery.toLowerCase();
     return menuItems.filter((item) => {
       const matchCat =
         selectedCategory === "Semua" ||
         item.kategori?.toLowerCase() === selectedCategory.toLowerCase();
       const matchSearch =
-        item.nama?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.varian?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.deskripsi?.toLowerCase().includes(searchQuery.toLowerCase());
+        item.nama?.toLowerCase().includes(q) ||
+        item.nama_en?.toLowerCase().includes(q) ||
+        item.nama_ar?.toLowerCase().includes(q) ||
+        item.varian?.toLowerCase().includes(q) ||
+        item.deskripsi?.toLowerCase().includes(q) ||
+        item.deskripsi_en?.toLowerCase().includes(q) ||
+        item.deskripsi_ar?.toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
   }, [menuItems, selectedCategory, searchQuery]);
 
-  // Buka Pop-up Varian / Catatan Item
   const openItemModal = (item: MenuItem) => {
     setActiveVariantItem(item);
     setSelectedVariantOpt("");
@@ -262,13 +846,20 @@ export default function OrderPage() {
     const hasOptions = Boolean(VARIANT_OPTIONS[optKey]);
 
     if (hasOptions && !selectedVariantOpt) {
-      alert("Silakan pilih salah satu varian terlebih dahulu.");
+      alert(t.selectVariantAlert);
       return;
     }
 
+    const baseVariant = getMenuVariant(activeVariantItem);
     const finalVariant = hasOptions
-      ? `${activeVariantItem.varian && activeVariantItem.varian !== "Pilih Rasa" && activeVariantItem.varian !== "Pilih Jenis Mie" ? activeVariantItem.varian + " - " : ""}${selectedVariantOpt}`
-      : activeVariantItem.varian || "Reguler";
+      ? `${
+          baseVariant &&
+          activeVariantItem.varian !== "Pilih Rasa" &&
+          activeVariantItem.varian !== "Pilih Jenis Mie"
+            ? baseVariant + " - "
+            : ""
+        }${selectedVariantOpt}`
+      : baseVariant || "Reguler";
 
     const cleanNote = itemNoteInput.trim();
     const cartKey = `${activeVariantItem.id}__${finalVariant}__${cleanNote}`;
@@ -324,19 +915,18 @@ export default function OrderPage() {
     0
   );
 
-  // Hitung Ongkir Delivery Area Hay Sabi
   const ongkirLE =
     orderType === "Delivery" && deliveryArea === "Hay Sabi"
       ? subtotalLE >= minFreeOngkir
         ? 0
         : ongkirSabiLE
       : 0;
-  const ongkirIDR = ongkirLE > 0 ? 2 : 0; // Estimasi ~2K IDR untuk 5 LE
+  const ongkirIDR = ongkirLE > 0 ? 2 : 0;
 
   const finalTotalLE = subtotalLE + ongkirLE;
   const finalTotalIDR = subtotalIDR + ongkirIDR;
   const totalTransferIDR = Math.round((finalTotalLE / 2.6) * 1000);
-const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
+  const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
 
   const formatPrice = (le: number, idr: number) =>
     currency === "LE" ? `${le} LE` : `${idr}K IDR`;
@@ -347,27 +937,35 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
     setTimeout(() => setCopiedRek(false), 2000);
   };
 
+  const handleCopyInstaPay = () => {
+    navigator.clipboard.writeText(instapayNumber);
+    setCopiedInstaPay(true);
+    setTimeout(() => setCopiedInstaPay(false), 2000);
+  };
+
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim()) return alert("Mohon isi nama pemesan.");
+    if (!customerName.trim()) return alert(t.alertName);
     if (orderType === "Delivery" && !addressInput.trim())
-      return alert("Mohon isi alamat pengiriman.");
+      return alert(t.alertAddress);
     if (orderType === "Take away" && !pickupTime.trim())
-      return alert("Mohon isi perkiraan jam pengambilan.");
+      return alert(t.alertPickup);
 
     setIsSubmitting(true);
 
     let detailLokasi = "";
-   if (orderType === "Delivery") {
-  detailLokasi = `${deliveryArea} - ${addressInput}${
-    mapsLink.trim()
-      ? ` | Maps: ${mapsLink.trim()}`
-      : " (Mohon kirim Shareloc di WA)"
-  }`;
+    if (orderType === "Delivery") {
+      detailLokasi = `${deliveryArea} - ${addressInput}${
+        mapsLink.trim()
+          ? ` | Maps: ${mapsLink.trim()}`
+          : ` ${t.sharelocReminder}`
+      }`;
     } else if (orderType === "Take away") {
-      detailLokasi = `Ambil di Jl. Thoha Dinari No. 26 (Jam ${pickupTime})`;
+      detailLokasi = `Jl. Thoha Dinari No. 26 (${pickupTime})`;
     } else {
-      detailLokasi = `Dine In ${dineInArea}${dineInGuests ? ` (${dineInGuests} orang)` : ""}`;
+      detailLokasi = `Dine In ${dineInArea}${
+        dineInGuests ? ` (${dineInGuests})` : ""
+      }`;
     }
 
     const rincianLines = cartList.map((c, idx) => {
@@ -375,11 +973,14 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
         currency === "LE" ? Number(c.item.harga_le) : Number(c.item.harga_idr);
       const sub = unitPrice * c.qty;
       const priceLabel = currency === "LE" ? `${sub} LE` : `${sub}K`;
-      const noteText = c.catatanItem ? `\n   _Catatan: ${c.catatanItem}_` : "";
-      return `${idx + 1}. *${c.item.nama}* (${c.varianDipilih}) x${c.qty} = ${priceLabel}${noteText}`;
+      const noteText = c.catatanItem
+        ? `\n   _${t.notePrefix} ${c.catatanItem}_`
+        : "";
+      return `${idx + 1}. *${getMenuName(c.item)}* (${c.varianDipilih}) x${
+        c.qty
+      } = ${priceLabel}${noteText}`;
     });
 
-    // 1. Kirim data ke Google Sheets (Tab Pesanan & Item_Terjual)
     try {
       await fetch(API_URL, {
         method: "POST",
@@ -394,7 +995,9 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
           rincianText: cartList
             .map(
               (c) =>
-                `${c.item.nama} (${c.varianDipilih}) x${c.qty}${c.catatanItem ? ` [${c.catatanItem}]` : ""}`
+                `${c.item.nama} (${c.varianDipilih}) x${c.qty}${
+                  c.catatanItem ? ` [${c.catatanItem}]` : ""
+                }`
             )
             .join(", "),
           subtotal: currency === "LE" ? subtotalLE : subtotalIDR,
@@ -412,30 +1015,38 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
       console.error("Log sheet error:", err);
     }
 
-    // 2. Susun Pesan WhatsApp
-    let msg = `*PESANAN BARU - SURABAYA RESTO*\n`;
+    let msg = `${t.waHeader}\n`;
     msg += `----------------------------------\n`;
-    msg += `*Nama:* ${customerName}\n`;
-    msg += `*Layanan:* ${orderType}\n`;
-    msg += `*Detail:* ${detailLokasi}\n`;
-    msg += `*Pembayaran:* ${paymentMethod}\n`;
-    msg += `*Mata Uang:* ${currency === "LE" ? "Pound Mesir (LE)" : "Rupiah (IDR)"}\n`;
+    msg += `*${t.waName}:* ${customerName}\n`;
+    msg += `*${t.waService}:* ${orderType}\n`;
+    msg += `*${t.waDetail}:* ${detailLokasi}\n`;
+    msg += `*${t.waPayment}:* ${paymentMethod}\n`;
+    msg += `*${t.waCurrency}:* ${currency === "LE" ? "EGP (LE)" : "IDR"}\n`;
     msg += `----------------------------------\n\n`;
-    msg += `*Rincian Pesanan:*\n${rincianLines.join("\n")}\n\n`;
+    msg += `*${t.waDetailsTitle}:*\n${rincianLines.join("\n")}\n\n`;
     msg += `----------------------------------\n`;
-    msg += `*Subtotal:* ${formatPrice(subtotalLE, subtotalIDR)}\n`;
+    msg += `*${t.waSubtotal}:* ${formatPrice(subtotalLE, subtotalIDR)}\n`;
 
     if (orderType === "Delivery") {
       if (deliveryArea === "Hay Sabi") {
-        msg += `*Tausil (Hay Sabi):* ${ongkirLE === 0 ? "GRATIS" : formatPrice(ongkirLE, ongkirIDR)}\n`;
+        msg += `*${t.waDeliveryHaySabi}:* ${
+          ongkirLE === 0 ? t.free : formatPrice(ongkirLE, ongkirIDR)
+        }\n`;
       } else {
-        msg += `*Tausil (Luar Hay Sabi):* Konfirmasi Admin\n`;
+        msg += `*${t.waDeliveryOutside}:* ${t.waConfirmAdmin}\n`;
       }
     }
 
-    msg += `*TOTAL BAYAR: ${formatPrice(finalTotalLE, finalTotalIDR)}*\n`;
-    if (orderNotes.trim()) msg += `*Catatan Umum:* ${orderNotes}\n`;
-    msg += `\nTerima kasih! 🙏`;
+    msg += `*${t.waTotal}: ${formatPrice(finalTotalLE, finalTotalIDR)}*\n`;
+    if (paymentMethod === "InstaPay") {
+      msg += `*InstaPay:* ${finalTotalLE} LE (ke ${instapayNumber})\n`;
+    } else if (paymentMethod === "QRIS" || paymentMethod === "Transfer BSI") {
+      msg += `*${paymentMethod} (Rate 2.6):* ${formatRupiah(
+        totalTransferIDR
+      )} (${finalTotalLE} LE ÷ 2.6)\n`;
+    }
+    if (orderNotes.trim()) msg += `*${t.waGeneralNotes}:* ${orderNotes}\n`;
+    msg += `\n${t.waThanks}`;
 
     setIsSubmitting(false);
     window.open(
@@ -444,70 +1055,295 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
     );
   };
 
-  return (
-    <div className="min-h-screen bg-[#E8FFD7] text-slate-900 pb-28 font-sans">
-      {/* HEADER */}
-      <header className="sticky top-0 z-30 bg-[#0F7A3A] text-white shadow-md">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 min-w-0">
+  // SLIDE PERTAMA (WELCOME / PROFIL & RIWAYAT KATERING)
+  if (showWelcome) {
+    return (
+      <div
+        dir={lang === "ar" ? "rtl" : "ltr"}
+        className="min-h-screen bg-gradient-to-b from-[#0F7A3A] via-[#0c6630] to-[#E8FFD7] text-slate-900 font-sans pb-12"
+      >
+        {/* Top Bar Pemilih Bahasa */}
+        <div className="max-w-2xl mx-auto px-4 pt-4 flex items-center justify-between">
+          <span
+            className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full ${
+              isStoreOpen
+                ? "bg-[#E8FFD7] text-[#0F7A3A]"
+                : "bg-red-500 text-white"
+            }`}
+          >
+            {isStoreOpen ? t.open : t.closed} • {config.jam_buka}
+          </span>
+
+          <div className="flex items-center bg-[#095427] p-1 rounded-full text-xs font-bold">
+            {(["id", "en", "ar"] as Lang[]).map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => setLang(code)}
+                className={`px-2.5 py-1 rounded-full transition ${
+                  lang === code
+                    ? "bg-[#E8FFD7] text-[#0F7A3A]"
+                    : "text-white/80 hover:text-white"
+                }`}
+              >
+                {code.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Hero Logo & Dipercaya Sejak 2017 */}
+        <div className="max-w-2xl mx-auto px-4 pt-8 pb-6 text-center text-white">
+          <div className="w-28 h-28 mx-auto rounded-full bg-white p-1.5 shadow-xl ring-4 ring-[#E8FFD7]/40">
             <img
               src="/logo.png"
               alt="Surabaya Resto"
-              className="w-11 h-11 rounded-full bg-white p-0.5 object-cover shadow-sm shrink-0"
+              className="w-full h-full rounded-full object-cover"
+            />
+          </div>
+
+          <h1 className="mt-4 text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Surabaya Resto
+          </h1>
+
+          <div className="mt-2 inline-flex items-center gap-1.5 bg-[#E8FFD7] text-[#0F7A3A] px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold shadow-sm">
+            <Award className="w-4 h-4 shrink-0" />
+            <span>{t.trustedSince}</span>
+          </div>
+
+          <p className="mt-2.5 text-xs sm:text-sm text-[#E8FFD7]/95 max-w-md mx-auto">
+            {t.welcomeSub}
+          </p>
+
+          {/* Tombol Masuk ke Menu Utama */}
+          <div className="mt-6">
+            <button
+              type="button"
+              onClick={() => setShowWelcome(false)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#E8FFD7] hover:bg-white text-[#0F7A3A] font-extrabold text-sm sm:text-base px-8 py-3.5 rounded-2xl shadow-lg transition active:scale-95"
+            >
+              <span>{t.enterMenuBtn}</span>
+              <ArrowRight
+                className={`w-4 h-4 ${lang === "ar" ? "rotate-180" : ""}`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* Kartu Konten: Tim Bertugas (6 Peran) + Riwayat Katering */}
+        <div className="max-w-2xl mx-auto px-4 space-y-4">
+          {staffRoles.length > 0 && (
+            <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-[#cbeaa8]">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="bg-[#E8FFD7] p-2 rounded-xl text-[#0F7A3A]">
+                  <Users className="w-4 h-4" />
+                </div>
+                <h2 className="font-extrabold text-sm sm:text-base text-[#0F7A3A]">
+                  {t.staffTitle}
+                </h2>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {staffRoles.map((s, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-[#f4ffeb] border border-[#b8e298] rounded-2xl px-3 py-2"
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#0F7A3A]">
+                      {s.role}
+                    </p>
+                    <p className="text-xs font-extrabold text-slate-900 mt-0.5">
+                      {s.name}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Riwayat Katering */}
+          <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-[#cbeaa8]">
+            <div className="flex items-center gap-2 mb-3.5">
+              <div className="bg-[#E8FFD7] p-2 rounded-xl text-[#0F7A3A]">
+                <UtensilsCrossed className="w-4 h-4" />
+              </div>
+              <h2 className="font-extrabold text-sm sm:text-base text-[#0F7A3A]">
+                {t.cateringTitle}
+              </h2>
+            </div>
+
+            <div className="space-y-2.5">
+              {CATERING_HISTORY.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="bg-[#f4ffeb] border border-[#d8f0c0] rounded-2xl p-3 flex items-start gap-2.5"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-[#0F7A3A] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="font-bold text-xs sm:text-sm text-slate-900">
+                      {item.title[lang]}
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-relaxed">
+                      {item.detail[lang]}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="mt-3.5 text-center text-xs font-bold text-[#0F7A3A] italic">
+              {t.andManyMore}
+            </p>
+          </div>
+
+          {/* Tombol Masuk ke Menu (Bawah) */}
+          <button
+            type="button"
+            onClick={() => setShowWelcome(false)}
+            className="w-full bg-[#0F7A3A] hover:bg-[#0b5e2c] text-white font-extrabold text-sm sm:text-base py-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.99]"
+          >
+            <span>{t.enterMenuBtn}</span>
+            <ArrowRight
+              className={`w-4 h-4 ${lang === "ar" ? "rotate-180" : ""}`}
+            />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      className="min-h-screen bg-[#E8FFD7] text-slate-900 pb-28 font-sans"
+    >
+      {/* HEADER */}
+      <header className="sticky top-0 z-30 bg-[#0F7A3A] text-white shadow-md">
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+          <div
+            onClick={() => setShowWelcome(true)}
+            className="flex items-center gap-2.5 min-w-0 cursor-pointer"
+            title={t.profileBtn}
+          >
+            <img
+              src="/logo.png"
+              alt="Surabaya Resto"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white p-0.5 object-cover shadow-sm shrink-0"
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="font-extrabold text-base sm:text-lg leading-tight truncate">
+              <div className="flex items-center gap-1.5">
+                <h1 className="font-extrabold text-sm sm:text-lg leading-tight truncate">
                   Surabaya Resto
                 </h1>
                 <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                  className={`text-[9px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full shrink-0 ${
                     isStoreOpen
                       ? "bg-[#E8FFD7] text-[#0F7A3A]"
                       : "bg-red-500 text-white"
                   }`}
                 >
-                  {isStoreOpen ? "● BUKA" : "● TUTUP"}
+                  {isStoreOpen ? t.open : t.closed}
                 </span>
               </div>
-              <p className="text-[11px] text-[#E8FFD7] flex items-center gap-1 truncate mt-0.5">
+              <p className="text-[10px] sm:text-[11px] text-[#E8FFD7] flex items-center gap-1 truncate mt-0.5">
                 <MapPin className="w-3 h-3 shrink-0" /> Jl. Thoha Dinari No. 26 •{" "}
-                <Clock className="w-3 h-3 shrink-0 ml-0.5" /> {config.jam_buka}
+                <Clock className="w-3 h-3 shrink-0" /> {config.jam_buka}
               </p>
             </div>
           </div>
 
-          {/* Toggle Mata Uang LE / IDR */}
-          <div className="flex items-center bg-[#095427] p-1 rounded-full text-xs font-bold shrink-0">
-            <button
-              onClick={() => setCurrency("LE")}
-              className={`px-2.5 py-1 rounded-full transition ${
-                currency === "LE" ? "bg-[#E8FFD7] text-[#0F7A3A]" : "text-white/80"
-              }`}
-            >
-              LE
-            </button>
-            <button
-              onClick={() => setCurrency("IDR")}
-              className={`px-2.5 py-1 rounded-full transition ${
-                currency === "IDR" ? "bg-[#E8FFD7] text-[#0F7A3A]" : "text-white/80"
-              }`}
-            >
-              IDR
-            </button>
+          {/* Kanan Atas: Pemilih 3 Bahasa + Toggle Mata Uang LE / IDR */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsLangMenuOpen((prev) => !prev)}
+                className="flex items-center gap-1 bg-[#095427] hover:bg-[#07421e] text-[#E8FFD7] px-2.5 py-1.5 rounded-full text-xs font-bold transition"
+                aria-label="Pilih Bahasa"
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>{lang.toUpperCase()}</span>
+                <ChevronDown className="w-3 h-3" />
+              </button>
+
+              {isLangMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setIsLangMenuOpen(false)}
+                  />
+                  <div
+                    className={`absolute top-full mt-1.5 z-50 w-36 bg-white text-slate-800 rounded-2xl shadow-xl border border-[#cbeaa8] overflow-hidden py-1 ${
+                      lang === "ar" ? "left-0" : "right-0"
+                    }`}
+                  >
+                    {[
+                      { code: "id" as Lang, label: "🇮🇩 Indonesia" },
+                      { code: "en" as Lang, label: "🇬🇧 English" },
+                      { code: "ar" as Lang, label: "🇪🇬 العربية" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => {
+                          setLang(opt.code);
+                          setIsLangMenuOpen(false);
+                        }}
+                        className={`w-full text-start px-3.5 py-2 text-xs font-bold flex items-center justify-between transition ${
+                          lang === opt.code
+                            ? "bg-[#E8FFD7] text-[#0F7A3A]"
+                            : "hover:bg-slate-50 text-slate-700"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {lang === opt.code && <Check className="w-3.5 h-3.5" />}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center bg-[#095427] p-1 rounded-full text-xs font-bold">
+              <button
+                onClick={() => setCurrency("LE")}
+                className={`px-2 py-1 rounded-full transition ${
+                  currency === "LE"
+                    ? "bg-[#E8FFD7] text-[#0F7A3A]"
+                    : "text-white/80"
+                }`}
+              >
+                LE
+              </button>
+              <button
+                onClick={() => setCurrency("IDR")}
+                className={`px-2 py-1 rounded-full transition ${
+                  currency === "IDR"
+                    ? "bg-[#E8FFD7] text-[#0F7A3A]"
+                    : "text-white/80"
+                }`}
+              >
+                IDR
+              </button>
+            </div>
           </div>
         </div>
 
         {/* SEARCH BAR */}
         <div className="max-w-2xl mx-auto px-4 pb-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search
+              className={`w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 ${
+                lang === "ar" ? "right-3.5" : "left-3.5"
+              }`}
+            />
             <input
               type="text"
-              placeholder="Cari ayam geprek, nasi goreng, mie, es teh..."
+              placeholder={t.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-white text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#84CC16]"
+              className={`w-full py-2 rounded-xl bg-white text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#84CC16] ${
+                lang === "ar" ? "pr-10 pl-4" : "pl-10 pr-4"
+              }`}
             />
           </div>
         </div>
@@ -517,6 +1353,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
           <div className="max-w-2xl mx-auto px-4 py-2.5 flex gap-2 whitespace-nowrap">
             {CATEGORIES.map((cat) => {
               const active = selectedCategory === cat;
+              const label = CATEGORY_LABELS[cat]?.[lang] || cat;
               return (
                 <button
                   key={cat}
@@ -527,7 +1364,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                       : "bg-white text-[#0F7A3A] border border-[#b8e298] hover:bg-[#e1f9ce]"
                   }`}
                 >
-                  {cat} ({categoryCounts[cat] || 0})
+                  {label} ({categoryCounts[cat] || 0})
                 </button>
               );
             })}
@@ -535,30 +1372,67 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 pt-4 space-y-5">
+      <main className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
         {/* BANNER INFO & PROMO */}
         {!isStoreOpen ? (
           <div className="bg-red-50 border border-red-200 text-red-800 p-3.5 rounded-2xl flex items-center gap-3 shadow-xs">
             <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
             <div className="text-xs">
-              <p className="font-bold">Surabaya Resto sedang TUTUP sementara.</p>
-              <p>Jam operasional harian: {config.jam_buka}.</p>
+              <p className="font-bold">{t.closedTitle}</p>
+              <p>
+                {t.openHours} {config.jam_buka}.
+              </p>
             </div>
           </div>
         ) : (
-          config.info_promo && (
+          getPromoText() && (
             <div className="bg-white border border-[#b8e298] p-3 rounded-2xl flex items-center gap-3 shadow-xs">
               <div className="bg-[#E8FFD7] p-2 rounded-xl text-[#0F7A3A] shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <p className="text-xs font-semibold text-slate-700 leading-relaxed">
-                {config.info_promo}
+                {getPromoText()}
               </p>
             </div>
           )
         )}
 
-        {/* MENU TERLARIS / REKOMENDASI (Horizontal Scroll) */}
+        {/* INFO TIM BERTUGAS HARI INI & TOMBOL PROFIL */}
+        <div className="bg-white border border-[#b8e298] px-3.5 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-xs">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0F7A3A]">
+              <Users className="w-3.5 h-3.5" /> {t.staffTitle}:
+            </span>
+            {staffRoles.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {staffRoles.map((s, idx) => (
+                  <span
+                    key={idx}
+                    className="bg-[#f4ffeb] border border-[#cbeaa8] text-slate-800 text-[11px] px-2.5 py-0.5 rounded-full"
+                  >
+                    <span className="font-semibold text-[#0F7A3A]">
+                      {s.role}:
+                    </span>{" "}
+                    <span className="font-bold">{s.name}</span>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className="text-[11px] text-slate-500">
+                Surabaya Resto Team
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowWelcome(true)}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F7A3A] bg-[#E8FFD7] hover:bg-[#d8f7bf] px-2.5 py-1 rounded-xl shrink-0 transition"
+          >
+            <Info className="w-3.5 h-3.5" /> {t.profileBtn}
+          </button>
+        </div>
+
+        {/* MENU TERLARIS / REKOMENDASI */}
         {!loading &&
           selectedCategory === "Semua" &&
           !searchQuery &&
@@ -566,13 +1440,14 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
             <section>
               <div className="flex items-center justify-between mb-2.5">
                 <h2 className="font-extrabold text-sm text-[#0F7A3A] flex items-center gap-1.5">
-                  <Flame className="w-4 h-4 fill-[#0F7A3A]" /> Menu Terlaris
+                  <Flame className="w-4 h-4 fill-[#0F7A3A]" /> {t.bestSeller}
                 </h2>
-                <span className="text-[11px] text-slate-500">Geser &rarr;</span>
+                <span className="text-[11px] text-slate-500">{t.swipe}</span>
               </div>
               <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
                 {recommendedItems.map((item) => {
                   const imgUrl = getDirectImageUrl(item.gambar);
+                  const displayName = getMenuName(item);
                   return (
                     <div
                       key={`rec-${item.id}`}
@@ -580,14 +1455,15 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                     >
                       <div
                         onClick={() =>
-                          imgUrl && setLightboxImg({ src: imgUrl, title: item.nama })
+                          imgUrl &&
+                          setLightboxImg({ src: imgUrl, title: displayName })
                         }
                         className="w-full h-28 rounded-xl bg-[#f4ffeb] overflow-hidden flex items-center justify-center relative cursor-pointer"
                       >
                         {imgUrl ? (
                           <img
                             src={imgUrl}
-                            alt={item.nama}
+                            alt={displayName}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -596,10 +1472,10 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                       </div>
                       <div>
                         <p className="font-bold text-xs text-slate-900 line-clamp-1">
-                          {item.nama}
+                          {displayName}
                         </p>
                         <p className="text-[10px] text-slate-500 line-clamp-1">
-                          {item.varian}
+                          {getMenuVariant(item)}
                         </p>
                       </div>
                       <div className="flex items-center justify-between pt-1">
@@ -633,15 +1509,19 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
             </div>
           ) : filteredMenu.length === 0 ? (
             <div className="text-center py-12 bg-white/80 rounded-2xl border border-[#c5e8ab]">
-              <p className="text-slate-600 font-medium text-sm">
-                Menu tidak ditemukan.
-              </p>
+              <p className="text-slate-600 font-medium text-sm">{t.notFound}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {filteredMenu.map((item) => {
                 const imgUrl = getDirectImageUrl(item.gambar);
                 const totalQty = getItemTotalQty(item.id);
+                const displayName = getMenuName(item);
+                const displayDesc = getMenuDesc(item);
+                const displayVariant =
+                  getMenuVariant(item) ||
+                  CATEGORY_LABELS[item.kategori]?.[lang] ||
+                  item.kategori;
                 const hasVariantModal = Boolean(
                   VARIANT_OPTIONS[(item.opsi_varian || "").toLowerCase().trim()]
                 );
@@ -651,10 +1531,10 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                     key={item.id}
                     className="bg-white rounded-2xl p-3 shadow-sm border border-[#cbeaa8] flex gap-3 items-stretch"
                   >
-                    {/* Foto / Placeholder Kiri */}
                     <div
                       onClick={() =>
-                        imgUrl && setLightboxImg({ src: imgUrl, title: item.nama })
+                        imgUrl &&
+                        setLightboxImg({ src: imgUrl, title: displayName })
                       }
                       className={`w-24 h-24 rounded-xl bg-[#f4ffeb] border border-[#e0f5ce] shrink-0 overflow-hidden flex items-center justify-center relative ${
                         imgUrl ? "cursor-pointer group" : ""
@@ -664,7 +1544,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                         <>
                           <img
                             src={imgUrl}
-                            alt={item.nama}
+                            alt={displayName}
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute bottom-1 right-1 bg-black/50 text-white p-1 rounded-md opacity-80">
@@ -676,18 +1556,17 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                       )}
                     </div>
 
-                    {/* Info Menu Kanan */}
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div>
                         <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#E8FFD7] text-[#0F7A3A] mb-1">
-                          {item.varian || item.kategori}
+                          {displayVariant}
                         </span>
                         <h3 className="font-bold text-slate-900 text-sm leading-snug">
-                          {item.nama}
+                          {displayName}
                         </h3>
-                        {item.deskripsi && (
+                        {displayDesc && (
                           <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">
-                            {item.deskripsi}
+                            {displayDesc}
                           </p>
                         )}
                       </div>
@@ -697,7 +1576,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                           <span className="font-extrabold text-[#0F7A3A] text-sm">
                             {formatPrice(item.harga_le, item.harga_idr)}
                           </span>
-                          <span className="text-[10px] text-slate-400 ml-1">
+                          <span className="text-[10px] text-slate-400 mx-1">
                             (
                             {currency === "LE"
                               ? `${item.harga_idr}K`
@@ -711,9 +1590,9 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                           className="flex items-center gap-1 bg-[#0F7A3A] hover:bg-[#0b5e2c] text-white text-xs font-bold px-3 py-1.5 rounded-xl transition active:scale-95 relative"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          {hasVariantModal ? "Pilih" : "Tambah"}
+                          {hasVariantModal ? t.choose : t.add}
                           {totalQty > 0 && (
-                            <span className="ml-1 bg-[#E8FFD7] text-[#0F7A3A] text-[10px] font-extrabold px-1.5 rounded-full">
+                            <span className="mx-1 bg-[#E8FFD7] text-[#0F7A3A] text-[10px] font-extrabold px-1.5 rounded-full">
                               {totalQty}
                             </span>
                           )}
@@ -743,15 +1622,15 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                     {totalItems}
                   </span>
                 </div>
-                <div className="text-left">
-                  <p className="text-[11px] text-[#E8FFD7]">Total Pesanan</p>
+                <div className="text-start">
+                  <p className="text-[11px] text-[#E8FFD7]">{t.totalOrder}</p>
                   <p className="font-extrabold text-sm sm:text-base">
                     {formatPrice(subtotalLE, subtotalIDR)}
                   </p>
                 </div>
               </div>
               <span className="font-bold text-xs sm:text-sm bg-white text-[#0F7A3A] px-4 py-2 rounded-xl">
-                Checkout &rarr;
+                {t.checkout}
               </span>
             </button>
           </div>
@@ -788,17 +1667,17 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
         </div>
       )}
 
-      {/* POP-UP VARIAN INSTAN & CATATAN PER ITEM (BOTTOM SHEET) */}
+      {/* POP-UP VARIAN INSTAN & CATATAN PER ITEM */}
       {activeVariantItem && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-5 shadow-2xl space-y-4">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <h2 className="font-extrabold text-base text-[#0F7A3A]">
-                  {activeVariantItem.nama}
+                  {getMenuName(activeVariantItem)}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  {activeVariantItem.varian} •{" "}
+                  {getMenuVariant(activeVariantItem)} •{" "}
                   <span className="font-bold text-[#0F7A3A]">
                     {formatPrice(
                       activeVariantItem.harga_le,
@@ -815,7 +1694,6 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
               </button>
             </div>
 
-            {/* Pilihan Varian jika ada */}
             {VARIANT_OPTIONS[
               (activeVariantItem.opsi_varian || "").toLowerCase().trim()
             ] && (
@@ -824,19 +1702,19 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                   {
                     VARIANT_OPTIONS[
                       (activeVariantItem.opsi_varian || "").toLowerCase().trim()
-                    ].title
+                    ].title[lang]
                   }
                 </p>
                 {VARIANT_OPTIONS[
                   (activeVariantItem.opsi_varian || "").toLowerCase().trim()
                 ].options.map((opt) => {
-                  const selected = selectedVariantOpt === opt.label;
+                  const selected = selectedVariantOpt === opt.value;
                   return (
                     <button
-                      key={opt.label}
+                      key={opt.value}
                       type="button"
-                      onClick={() => setSelectedVariantOpt(opt.label)}
-                      className={`w-full text-left p-3 rounded-2xl border transition ${
+                      onClick={() => setSelectedVariantOpt(opt.value)}
+                      className={`w-full text-start p-3 rounded-2xl border transition ${
                         selected
                           ? "bg-[#E8FFD7] border-[#0F7A3A] ring-1 ring-[#0F7A3A]"
                           : "bg-white border-slate-200 hover:bg-slate-50"
@@ -844,7 +1722,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-sm text-slate-900">
-                          {opt.label}
+                          {opt.label[lang]}
                         </span>
                         <div
                           className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
@@ -859,7 +1737,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                         </div>
                       </div>
                       <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                        {opt.desc}
+                        {opt.desc[lang]}
                       </p>
                     </button>
                   );
@@ -867,14 +1745,13 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
               </div>
             )}
 
-            {/* Catatan Khusus Per Item */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Catatan untuk Menu Ini (Opsional)
+                {t.itemNoteLabel}
               </label>
               <input
                 type="text"
-                placeholder="Contoh: Bagian paha, sambal dipisah, tidak pakai kecap..."
+                placeholder={t.itemNotePlaceholder}
                 value={itemNoteInput}
                 onChange={(e) => setItemNoteInput(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#0F7A3A]"
@@ -886,7 +1763,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
               onClick={confirmAddToCart}
               className="w-full bg-[#0F7A3A] hover:bg-[#0b5e2c] text-white font-extrabold py-3 rounded-2xl text-sm shadow-md transition"
             >
-              + Masukkan ke Keranjang (
+              {t.addToCartBtn} (
               {formatPrice(
                 activeVariantItem.harga_le,
                 activeVariantItem.harga_idr
@@ -903,7 +1780,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
           <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h2 className="font-extrabold text-lg text-[#0F7A3A]">
-                Konfirmasi Pesanan
+                {t.confirmOrder}
               </h2>
               <button
                 onClick={() => setIsCheckoutOpen(false)}
@@ -914,7 +1791,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
             </div>
 
             <form onSubmit={handleCheckout} className="space-y-4 mt-4">
-              {/* Ringkasan Keranjang (Bisa +/- Qty di sini) */}
+              {/* Ringkasan Keranjang */}
               <div className="bg-[#f4ffeb] p-3 rounded-2xl border border-[#cbeaa8] space-y-2.5 max-h-48 overflow-y-auto">
                 {cartList.map((c) => (
                   <div
@@ -923,14 +1800,14 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-slate-800 truncate">
-                        {c.item.nama}
+                        {getMenuName(c.item)}
                       </p>
                       <p className="text-[11px] text-slate-600">
                         {c.varianDipilih}
                       </p>
                       {c.catatanItem && (
                         <p className="text-[10px] italic text-[#0F7A3A]">
-                          Catatan: {c.catatanItem}
+                          {t.notePrefix} {c.catatanItem}
                         </p>
                       )}
                     </div>
@@ -960,12 +1837,12 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
               {/* Nama Pemesan */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Nama Pemesan *
+                  {t.customerNameLabel}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Masukkan nama Anda"
+                  placeholder={t.customerNamePlaceholder}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#0F7A3A]"
@@ -975,13 +1852,13 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
               {/* Pilihan Layanan */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Jenis Layanan *
+                  {t.serviceTypeLabel}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: "Delivery" as const, icon: Bike, label: "Delivery" },
-                    { id: "Take away" as const, icon: Store, label: "Take Away" },
-                    { id: "Dine in" as const, icon: Utensils, label: "Dine In" },
+                    { id: "Delivery" as const, icon: Bike, label: t.delivery },
+                    { id: "Take away" as const, icon: Store, label: t.takeAway },
+                    { id: "Dine in" as const, icon: Utensils, label: t.dineIn },
                   ].map((srv) => {
                     const Icon = srv.icon;
                     const active = orderType === srv.id;
@@ -1009,21 +1886,26 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                 <div className="space-y-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Area Pengantaran *
+                      {t.deliveryAreaLabel}
                     </label>
                     <div className="grid grid-cols-2 gap-2">
-                      {(["Hay Sabi", "Luar Hay Sabi"] as const).map((area) => (
+                      {(
+                        [
+                          { id: "Hay Sabi", label: t.haySabi },
+                          { id: "Luar Hay Sabi", label: t.outsideHaySabi },
+                        ] as const
+                      ).map((area) => (
                         <button
-                          key={area}
+                          key={area.id}
                           type="button"
-                          onClick={() => setDeliveryArea(area)}
+                          onClick={() => setDeliveryArea(area.id)}
                           className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${
-                            deliveryArea === area
+                            deliveryArea === area.id
                               ? "bg-[#0F7A3A] border-[#0F7A3A] text-white"
                               : "bg-white border-slate-200 text-slate-600"
                           }`}
                         >
-                          {area}
+                          {area.label}
                         </button>
                       ))}
                     </div>
@@ -1032,27 +1914,43 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                   {deliveryArea === "Hay Sabi" ? (
                     <p className="text-[11px] text-[#0F7A3A] font-medium bg-[#E8FFD7] px-3 py-2 rounded-xl">
                       {subtotalLE >= minFreeOngkir
-                        ? `🎉 Selamat! Pesanan Anda ≥ ${minFreeOngkir} LE — GRATIS Tausil area Hay Sabi.`
-                        : `ℹ️ Ongkir Tausil Hay Sabi: ${ongkirSabiLE} LE (Gratis jika belanja ≥ ${minFreeOngkir} LE).`}
+                        ? t.freeDeliveryMsg(minFreeOngkir)
+                        : t.paidDeliveryMsg(ongkirSabiLE, minFreeOngkir)}
                     </p>
                   ) : (
                     <p className="text-[11px] text-amber-800 font-medium bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
-                      ⚠️ Surabaya Resto fokus melayani area Hay Sabi. Untuk luar Hay Sabi terdapat minimal order — silakan konfirmasi ke admin via WhatsApp.
+                      {t.outsideWarning}
                     </p>
                   )}
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Alamat Lengkap Pengiriman *
+                      {t.addressLabel}
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Contoh: Hay Sabi, Jl. Thoha Dinari No. 10, Lantai 3"
+                      placeholder={t.addressPlaceholder}
                       value={addressInput}
                       onChange={(e) => setAddressInput(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-[#0F7A3A]"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      {t.mapsLabel}
+                    </label>
+                    <input
+                      type="text"
+                      placeholder={t.mapsPlaceholder}
+                      value={mapsLink}
+                      onChange={(e) => setMapsLink(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-[#0F7A3A]"
+                    />
+                    <p className="text-[10px] text-slate-500 mt-1">
+                      {t.mapsHelper}
+                    </p>
                   </div>
                 </div>
               )}
@@ -1061,20 +1959,20 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                 <div className="space-y-3 bg-[#f4ffeb] p-3 rounded-2xl border border-[#cbeaa8]">
                   <div className="text-xs text-slate-700">
                     <span className="font-bold text-[#0F7A3A] block">
-                      📍 Lokasi Pengambilan:
+                      {t.pickupLocationLabel}
                     </span>
-                    Surabaya Resto — Jl. Thoha Dinari No. 26, Hay Sabi
+                    {t.pickupLocationAddress}
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Jam Pengambilan *
+                      {t.pickupTimeLabel}
                     </label>
                     <input
                       type="time"
                       required
                       value={pickupTime}
                       onChange={(e) => setPickupTime(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-[#0F7A3A]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-[#0F7A3A]"
                     />
                   </div>
                 </div>
@@ -1084,21 +1982,26 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                 <div className="space-y-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Pilih Area Tempat Duduk *
+                      {t.seatingAreaLabel}
                     </label>
                     <div className="grid grid-cols-2 gap-2">
-                      {(["Luar (Reguler)", "Ruang VIP"] as const).map((spot) => (
+                      {(
+                        [
+                          { id: "Luar (Reguler)", label: t.regularArea },
+                          { id: "Ruang VIP", label: t.vipArea },
+                        ] as const
+                      ).map((spot) => (
                         <button
-                          key={spot}
+                          key={spot.id}
                           type="button"
-                          onClick={() => setDineInArea(spot)}
+                          onClick={() => setDineInArea(spot.id)}
                           className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${
-                            dineInArea === spot
+                            dineInArea === spot.id
                               ? "bg-[#0F7A3A] border-[#0F7A3A] text-white"
                               : "bg-white border-slate-200 text-slate-600"
                           }`}
                         >
-                          {spot}
+                          {spot.label}
                         </button>
                       ))}
                     </div>
@@ -1106,63 +2009,112 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
 
                   {dineInArea === "Ruang VIP" && (
                     <p className="text-[11px] text-amber-800 font-medium bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
-                      ⭐ Ketentuan Ruang VIP: Minimal 5 orang untuk dine in di Ruang VIP.
+                      {t.vipNotice}
                     </p>
                   )}
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Jumlah Orang / Jam Kedatangan (Opsional)
+                      {t.guestsLabel}
                     </label>
                     <input
                       type="text"
                       placeholder={
                         dineInArea === "Ruang VIP"
-                          ? "Contoh: 6 orang, jam 13.00"
-                          : "Contoh: 2 orang / Meja 04"
+                          ? t.guestsPlaceholderVip
+                          : t.guestsPlaceholderReg
                       }
                       value={dineInGuests}
                       onChange={(e) => setDineInGuests(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-[#0F7A3A]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-[#0F7A3A]"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Metode Pembayaran */}
+              {/* Metode Pembayaran (4 Pilihan: Cash, InstaPay, QRIS, Transfer BSI) */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Metode Pembayaran *
+                  {t.paymentMethodLabel}
                 </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["Cash", "QRIS", "Transfer BSI"] as const).map((method) => (
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: "Cash", label: t.cash },
+                      { id: "InstaPay", label: t.instapay },
+                      { id: "QRIS", label: t.qris },
+                      { id: "Transfer BSI", label: t.transferBsi },
+                    ] as const
+                  ).map((method) => (
                     <button
                       type="button"
-                      key={method}
-                      onClick={() => setPaymentMethod(method)}
-                      className={`py-2 px-2 rounded-xl border text-xs font-bold transition ${
-                        paymentMethod === method
+                      key={method.id}
+                      onClick={() => setPaymentMethod(method.id)}
+                      className={`py-2.5 px-2 rounded-xl border text-xs font-bold transition ${
+                        paymentMethod === method.id
                           ? "bg-[#0F7A3A] border-[#0F7A3A] text-white"
                           : "bg-white border-slate-200 text-slate-600"
                       }`}
                     >
-                      {method}
+                      {method.label}
                     </button>
                   ))}
                 </div>
+
+                {/* Info Otomatis InstaPay */}
+                {paymentMethod === "InstaPay" && (
+                  <div className="mt-2.5 bg-[#f4ffeb] border border-[#b8e298] p-3 rounded-2xl flex items-center justify-between gap-2">
+                    <div className="text-xs">
+                      <p className="font-bold text-[#0F7A3A]">
+                        {t.instapayTitle}
+                      </p>
+                      <p className="font-extrabold text-base text-slate-900 tracking-wide">
+                        {instapayNumber}
+                      </p>
+                      <p className="text-[11px] font-bold text-[#0F7A3A] mt-1">
+                        {t.instapayTotalLabel} {finalTotalLE} LE
+                      </p>
+                      <p className="text-[10px] text-slate-500 mt-0.5">
+                        {t.instapayNote}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyInstaPay}
+                      className="flex items-center gap-1 bg-white border border-[#0F7A3A] text-[#0F7A3A] text-xs font-bold px-3 py-2 rounded-xl shrink-0"
+                    >
+                      {copiedInstaPay ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" /> {t.copied}
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" /> {t.copy}
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
 
                 {/* Info Otomatis Transfer BSI */}
                 {paymentMethod === "Transfer BSI" && (
                   <div className="mt-2.5 bg-[#f4ffeb] border border-[#b8e298] p-3 rounded-2xl flex items-center justify-between gap-2">
                     <div className="text-xs">
                       <p className="font-bold text-[#0F7A3A]">
-                        Bank {config.bank_nama || "BSI"}
+                        {t.bankPrefix} {config.bank_nama || "BSI"}
                       </p>
                       <p className="font-extrabold text-base text-slate-900 tracking-wide">
                         {config.bank_norek || "7200147458"}
                       </p>
                       <p className="text-[11px] text-slate-600">
-                        a.n. {config.bank_an || "Fatkhur Rohman"}
+                        {t.accountHolderPrefix}{" "}
+                        {config.bank_an || "Fatkhur Rohman"}
+                      </p>
+                      <p className="text-[11px] font-bold text-[#0F7A3A] mt-1.5">
+                        {t.totalTransferLabel} {formatRupiah(totalTransferIDR)}
+                      </p>
+                      <p className="text-[10px] text-slate-500">
+                        ({finalTotalLE} LE ÷ 2.6)
                       </p>
                     </div>
                     <button
@@ -1172,11 +2124,11 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                     >
                       {copiedRek ? (
                         <>
-                          <Check className="w-3.5 h-3.5" /> Tersalin
+                          <Check className="w-3.5 h-3.5" /> {t.copied}
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5" /> Salin
+                          <Copy className="w-3.5 h-3.5" /> {t.copy}
                         </>
                       )}
                     </button>
@@ -1187,7 +2139,11 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                 {paymentMethod === "QRIS" && (
                   <div className="mt-2.5 bg-[#f4ffeb] border border-[#b8e298] p-3 rounded-2xl text-center space-y-2">
                     <p className="text-xs font-bold text-[#0F7A3A]">
-                      Scan QRIS Surabaya Resto
+                      {t.scanQrisTitle}
+                    </p>
+                    <p className="text-xs font-extrabold text-slate-900 bg-white border border-[#cbeaa8] rounded-xl py-1.5 px-3 inline-block">
+                      {t.totalPayRateLabel} {formatRupiah(totalTransferIDR)} (
+                      {finalTotalLE} LE ÷ 2.6)
                     </p>
                     <img
                       src="/qris.png"
@@ -1199,7 +2155,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
                       download="QRIS-Surabaya-Resto.png"
                       className="inline-flex items-center gap-1.5 bg-white border border-[#0F7A3A] text-[#0F7A3A] text-xs font-bold px-3.5 py-1.5 rounded-xl"
                     >
-                      <Download className="w-3.5 h-3.5" /> Unduh Gambar QRIS
+                      <Download className="w-3.5 h-3.5" /> {t.downloadQris}
                     </a>
                   </div>
                 )}
@@ -1208,7 +2164,7 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
               {/* Catatan Umum */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Catatan Tambahan (Opsional)
+                  {t.additionalNotesLabel}
                 </label>
                 <textarea
                   rows={2}
@@ -1221,32 +2177,42 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
               {/* Rincian Total */}
               <div className="border-t border-slate-100 pt-3 space-y-1 text-xs">
                 <div className="flex justify-between text-slate-600">
-                  <span>Subtotal</span>
+                  <span>{t.subtotal}</span>
                   <span>{formatPrice(subtotalLE, subtotalIDR)}</span>
                 </div>
                 {orderType === "Delivery" && (
                   <div className="flex justify-between text-slate-600">
-                    <span>Tausil ({deliveryArea})</span>
+                    <span>
+                      {t.deliveryFee} (
+                      {deliveryArea === "Hay Sabi"
+                        ? t.haySabi
+                        : t.outsideHaySabi}
+                      )
+                    </span>
                     <span className="font-bold text-[#0F7A3A]">
                       {deliveryArea === "Luar Hay Sabi"
-                        ? "Tanya Admin"
+                        ? t.askAdmin
                         : ongkirLE === 0
-                        ? "GRATIS"
+                        ? t.free
                         : formatPrice(ongkirLE, ongkirIDR)}
                     </span>
                   </div>
                 )}
- <div className="flex justify-between font-extrabold text-sm text-slate-900 pt-1">
-                  <span>Total Bayar</span>
+                <div className="flex justify-between font-extrabold text-sm text-slate-900 pt-1">
+                  <span>{t.totalPay}</span>
                   <span className="text-[#0F7A3A]">
-                    {paymentMethod === "QRIS" || paymentMethod === "Transfer BSI"
+                    {paymentMethod === "InstaPay"
+                      ? `${finalTotalLE} LE`
+                      : paymentMethod === "QRIS" ||
+                        paymentMethod === "Transfer BSI"
                       ? `${formatRupiah(totalTransferIDR)} (${finalTotalLE} LE)`
                       : formatPrice(finalTotalLE, finalTotalIDR)}
                   </span>
                 </div>
-                {(paymentMethod === "QRIS" || paymentMethod === "Transfer BSI") && (
-                  <p className="text-[11px] text-right text-slate-500">
-                    *Rate {paymentMethod}: {finalTotalLE} LE ÷ 2,6
+                {(paymentMethod === "QRIS" ||
+                  paymentMethod === "Transfer BSI") && (
+                  <p className="text-[11px] text-end text-slate-500">
+                    {t.rateNote(paymentMethod, finalTotalLE)}
                   </p>
                 )}
               </div>
@@ -1258,9 +2224,12 @@ const formatRupiah = (angka: number) => `Rp ${angka.toLocaleString("id-ID")}`;
               >
                 <Send className="w-4 h-4" />
                 {isSubmitting
-                  ? "Mencatat Pesanan..."
-                  : `Kirim Pesanan ke WhatsApp (${
-                      paymentMethod === "QRIS" || paymentMethod === "Transfer BSI"
+                  ? t.submitting
+                  : `${t.sendWa} (${
+                      paymentMethod === "InstaPay"
+                        ? `${finalTotalLE} LE`
+                        : paymentMethod === "QRIS" ||
+                          paymentMethod === "Transfer BSI"
                         ? formatRupiah(totalTransferIDR)
                         : formatPrice(finalTotalLE, finalTotalIDR)
                     })`}
