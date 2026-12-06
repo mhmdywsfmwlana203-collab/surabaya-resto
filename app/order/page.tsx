@@ -153,6 +153,7 @@ const CATERING_HISTORY: {
     },
   },
 ];
+
 const TRANSLATIONS = {
   id: {
     trustedSince: "Dipercaya Sejak Tahun 2017",
@@ -578,7 +579,7 @@ const VARIANT_OPTIONS: Record<
 function getDirectImageUrl(url?: string): string {
   if (!url || typeof url !== "string") return "";
   const trimmed = url.trim();
-  if (!trimmed) return "";
+  if (!trimmed || trimmed === "-") return "";
   const match =
     trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/) ||
     trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
@@ -586,6 +587,44 @@ function getDirectImageUrl(url?: string): string {
     return `https://lh3.googleusercontent.com/d/${match[1]}=w500`;
   }
   return trimmed;
+}
+
+function StaffAvatar({
+  src,
+  name,
+  size = "md",
+  onClick,
+}: {
+  src?: string;
+  name: string;
+  size?: "sm" | "md";
+  onClick?: () => void;
+}) {
+  const [imgError, setImgError] = useState(false);
+  const initial = (name || "?").trim().charAt(0).toUpperCase();
+  const dimClass = size === "sm" ? "w-5 h-5 text-[10px]" : "w-10 h-10 text-sm";
+
+  if (src && !imgError) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        onError={() => setImgError(true)}
+        onClick={onClick}
+        className={`${dimClass} rounded-full object-cover border border-[#0F7A3A]/30 shrink-0 bg-white ${
+          onClick ? "cursor-pointer hover:opacity-90 transition" : ""
+        }`}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`${dimClass} rounded-full bg-[#0F7A3A] text-[#E8FFD7] font-extrabold flex items-center justify-center shrink-0`}
+    >
+      {initial}
+    </div>
+  );
 }
 
 function CategoryPlaceholder({ kategori }: { kategori: string }) {
@@ -639,6 +678,12 @@ interface ConfigData {
   tausil?: string;
   askok?: string;
   pramusaji?: string;
+  koki_pagi_foto?: string;
+  koki_siang_foto?: string;
+  admin_foto?: string;
+  tausil_foto?: string;
+  askok_foto?: string;
+  pramusaji_foto?: string;
 }
 
 interface CartItem {
@@ -670,6 +715,12 @@ export default function OrderPage() {
     tausil: "",
     askok: "",
     pramusaji: "",
+    koki_pagi_foto: "",
+    koki_siang_foto: "",
+    admin_foto: "",
+    tausil_foto: "",
+    askok_foto: "",
+    pramusaji_foto: "",
   });
 
   const [showWelcome, setShowWelcome] = useState(true);
@@ -725,28 +776,41 @@ export default function OrderPage() {
     return raw;
   }, [config.instapay_nomor]);
 
-  // Daftar 6 pembagian peran pekerja dari tab Config
+  // Daftar 6 pembagian peran pekerja beserta foto profil dari tab Config
   const staffRoles = useMemo(() => {
-    const roles: { key: keyof ConfigData; label: Record<Lang, string> }[] = [
+    const roles: {
+      key: keyof ConfigData;
+      photoKey: keyof ConfigData;
+      label: Record<Lang, string>;
+    }[] = [
       {
         key: "koki_pagi",
+        photoKey: "koki_pagi_foto",
         label: { id: "Koki Pagi", en: "Morning Chef", ar: "طباخ الصباح" },
       },
       {
         key: "koki_siang",
+        photoKey: "koki_siang_foto",
         label: { id: "Koki Siang", en: "Afternoon Chef", ar: "طباخ الظهر" },
       },
-      { key: "admin", label: { id: "Admin", en: "Admin", ar: "الإدارة" } },
+      {
+        key: "admin",
+        photoKey: "admin_foto",
+        label: { id: "Admin", en: "Admin", ar: "الإدارة" },
+      },
       {
         key: "tausil",
+        photoKey: "tausil_foto",
         label: { id: "Tausil", en: "Delivery", ar: "التوصيل" },
       },
       {
         key: "askok",
+        photoKey: "askok_foto",
         label: { id: "Askok", en: "Kitchen Asst.", ar: "مساعد طباخ" },
       },
       {
         key: "pramusaji",
+        photoKey: "pramusaji_foto",
         label: { id: "Pramusaji", en: "Server", ar: "نادل" },
       },
     ];
@@ -754,6 +818,7 @@ export default function OrderPage() {
       .map((r) => ({
         role: r.label[lang],
         name: String(config[r.key] || "").trim(),
+        photo: getDirectImageUrl(String(config[r.photoKey] || "")),
       }))
       .filter((r) => r.name && r.name !== "-");
   }, [config, lang]);
@@ -1066,7 +1131,7 @@ export default function OrderPage() {
     );
   };
 
-  // SLIDE PERTAMA (WELCOME / PROFIL & RIWAYAT KATERING)
+  // SLIDE PERTAMA (WELCOME / PROFIL, TIM BERTUGAS & RIWAYAT KATERING)
   if (showWelcome) {
     return (
       <div
@@ -1141,7 +1206,7 @@ export default function OrderPage() {
           </div>
         </div>
 
-        {/* Kartu Konten: Tim Bertugas (6 Peran) + Riwayat Katering */}
+        {/* Kartu Konten: Tim Bertugas (6 Peran + Foto Profil) + Riwayat Katering */}
         <div className="max-w-2xl mx-auto px-4 space-y-4">
           {staffRoles.length > 0 && (
             <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-[#cbeaa8]">
@@ -1153,18 +1218,35 @@ export default function OrderPage() {
                   {t.staffTitle}
                 </h2>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {staffRoles.map((s, idx) => (
                   <div
                     key={idx}
-                    className="bg-[#f4ffeb] border border-[#b8e298] rounded-2xl px-3 py-2"
+                    className="bg-[#f4ffeb] border border-[#b8e298] rounded-2xl px-3 py-2.5 flex items-center gap-3"
                   >
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#0F7A3A]">
-                      {s.role}
-                    </p>
-                    <p className="text-xs font-extrabold text-slate-900 mt-0.5">
-                      {s.name}
-                    </p>
+                    <StaffAvatar
+                      key={s.photo || s.name}
+                      src={s.photo}
+                      name={s.name}
+                      size="md"
+                      onClick={
+                        s.photo
+                          ? () =>
+                              setLightboxImg({
+                                src: s.photo,
+                                title: `${s.name} — ${s.role}`,
+                              })
+                          : undefined
+                      }
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#0F7A3A]">
+                        {s.role}
+                      </p>
+                      <p className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+                        {s.name}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1218,6 +1300,36 @@ export default function OrderPage() {
             />
           </button>
         </div>
+
+        {/* Lightbox Foto Profil di Slide Pembuka */}
+        {lightboxImg && (
+          <div
+            onClick={() => setLightboxImg(null)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-3xl overflow-hidden max-w-md w-full shadow-2xl"
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b">
+                <p className="font-bold text-sm text-slate-800">
+                  {lightboxImg.title}
+                </p>
+                <button
+                  onClick={() => setLightboxImg(null)}
+                  className="p-1 rounded-full bg-slate-100 text-slate-600"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <img
+                src={lightboxImg.src}
+                alt={lightboxImg.title}
+                className="w-full max-h-[70vh] object-contain bg-slate-50"
+              />
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -1408,7 +1520,7 @@ export default function OrderPage() {
           )
         )}
 
-        {/* INFO TIM BERTUGAS HARI INI & TOMBOL PROFIL */}
+        {/* INFO TIM BERTUGAS HARI INI (DENGAN AVATAR MINI) & TOMBOL PROFIL */}
         <div className="bg-white border border-[#b8e298] px-3.5 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 shadow-xs">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#0F7A3A]">
@@ -1419,12 +1531,29 @@ export default function OrderPage() {
                 {staffRoles.map((s, idx) => (
                   <span
                     key={idx}
-                    className="bg-[#f4ffeb] border border-[#cbeaa8] text-slate-800 text-[11px] px-2.5 py-0.5 rounded-full"
+                    className="inline-flex items-center gap-1.5 bg-[#f4ffeb] border border-[#cbeaa8] text-slate-800 text-[11px] ps-1 pe-2.5 py-0.5 rounded-full"
                   >
-                    <span className="font-semibold text-[#0F7A3A]">
-                      {s.role}:
-                    </span>{" "}
-                    <span className="font-bold">{s.name}</span>
+                    <StaffAvatar
+                      key={s.photo || s.name}
+                      src={s.photo}
+                      name={s.name}
+                      size="sm"
+                      onClick={
+                        s.photo
+                          ? () =>
+                              setLightboxImg({
+                                src: s.photo,
+                                title: `${s.name} — ${s.role}`,
+                              })
+                          : undefined
+                      }
+                    />
+                    <span>
+                      <span className="font-semibold text-[#0F7A3A]">
+                        {s.role}:
+                      </span>{" "}
+                      <span className="font-bold">{s.name}</span>
+                    </span>
                   </span>
                 ))}
               </div>
