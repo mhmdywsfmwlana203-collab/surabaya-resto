@@ -139,6 +139,17 @@ const CATERING_HISTORY: {
       en: "75 portions of 1/8 Grilled Chicken with Rice",
       ar: "75 وجبة أرز مع دجاج مشوي 1/8",
     },
+  },{
+    title: {
+      id: "Buka Puasa di Wisma Pahang",
+      en: "Iftar Event at Wisma Pahang",
+      ar: "مأدبة إفطار في ويسما باهانج",
+    },
+    detail: {
+      id: "200 porsi Ayam Bakar 1/4",
+      en: "200 portions of 1/4 Grilled Chicken",
+      ar: "200 وجبة ربع دجاج مشوي",
+    },
   },
 ];
 
