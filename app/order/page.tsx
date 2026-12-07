@@ -529,7 +529,7 @@ const VARIANT_OPTIONS: Record<
       },
       {
         value: "Mie Bonek",
-        label: { id: "Mie Bonek", en: "Mie Bonek (Spicy)", ar: "مي بونيك (حار)" },
+        label: { id: "Mie Bonek (Spicy)", en: "Mie Bonek (Spicy)", ar: "مي بونيك (حار)" },
         desc: {
           id: "Mie kwetiau dengan rasa pedas yang khas dan tetap gurih",
           en: "Spicy and savory flat rice noodles with a bold kick",
@@ -771,7 +771,12 @@ export default function OrderPage() {
 
   const t = TRANSLATIONS[lang];
 
-  // Timer Animasi Intro (Splash Screen) - hanya sekali per sesi
+  const isStoreOpen =
+    String(config.status_toko || "BUKA").toUpperCase() === "BUKA";
+  const minFreeOngkir = Number(config.min_free_ongkir) || 150;
+  const ongkirSabiLE = Number(config.ongkir_sabi) || 5;
+
+  // Timer Animasi Intro (Splash Screen ~2 DETIK) - hanya sekali per sesi
   useEffect(() => {
     try {
       if (sessionStorage.getItem("sr_intro_seen") === "1") {
@@ -783,9 +788,9 @@ export default function OrderPage() {
       // Abaikan jika browser membatasi sessionStorage
     }
 
-const fadeTimer = setTimeout(() => setSplashFading(true), 2500);
+    const fadeTimer = setTimeout(() => setSplashFading(true), 2500);
     const hideTimer = setTimeout(() => setShowSplash(false), 3000);
-    
+
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
@@ -899,10 +904,28 @@ const fadeTimer = setTimeout(() => setSplashFading(true), 2500);
     fetchData();
   }, []);
 
-  const isStoreOpen =
-    String(config.status_toko || "BUKA").toUpperCase() === "BUKA";
-  const minFreeOngkir = Number(config.min_free_ongkir) || 150;
-  const ongkirSabiLE = Number(config.ongkir_sabi) || 5;
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("sr_visit_logged") === "1") return;
+      sessionStorage.setItem("sr_visit_logged", "1");
+
+      fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({
+          action: "log_visit",
+          page: showWelcome ? "welcome" : "menu",
+          lang,
+          currency,
+          storeOpen: isStoreOpen,
+          userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+        }),
+      }).catch(() => {});
+    } catch {
+      // Abaikan jika sessionStorage diblokir
+    }
+  }, [showWelcome, lang, currency, isStoreOpen]);
 
   const recommendedItems = useMemo(() => {
     return menuItems.filter(
