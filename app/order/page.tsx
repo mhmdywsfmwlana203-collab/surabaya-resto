@@ -783,9 +783,9 @@ export default function OrderPage() {
       // Abaikan jika browser membatasi sessionStorage
     }
 
-    const fadeTimer = setTimeout(() => setSplashFading(true), 1800);
-    const hideTimer = setTimeout(() => setShowSplash(false), 2300);
-
+const fadeTimer = setTimeout(() => setSplashFading(true), 2500);
+    const hideTimer = setTimeout(() => setShowSplash(false), 3000);
+    
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
