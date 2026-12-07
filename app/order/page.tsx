@@ -723,6 +723,8 @@ export default function OrderPage() {
     pramusaji_foto: "",
   });
 
+  const [showSplash, setShowSplash] = useState(true);
+  const [splashFading, setSplashFading] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
   const [lang, setLang] = useState<Lang>("id");
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
@@ -768,6 +770,32 @@ export default function OrderPage() {
   const [orderNotes, setOrderNotes] = useState("");
 
   const t = TRANSLATIONS[lang];
+
+  // Timer Animasi Intro (Splash Screen) - hanya sekali per sesi
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("sr_intro_seen") === "1") {
+        setShowSplash(false);
+        return;
+      }
+      sessionStorage.setItem("sr_intro_seen", "1");
+    } catch {
+      // Abaikan jika browser membatasi sessionStorage
+    }
+
+    const fadeTimer = setTimeout(() => setSplashFading(true), 1800);
+    const hideTimer = setTimeout(() => setShowSplash(false), 2300);
+
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
+  }, []);
+
+  const skipSplash = () => {
+    setSplashFading(true);
+    setTimeout(() => setShowSplash(false), 300);
+  };
 
   // Format nomor InstaPay agar angka 0 di depan selalu terjaga
   const instapayNumber = useMemo(() => {
@@ -1130,6 +1158,95 @@ export default function OrderPage() {
       "_blank"
     );
   };
+
+  // ANIMASI INTRO (SPLASH SCREEN ~2 DETIK)
+  if (showSplash) {
+    return (
+      <div
+        className={`fixed inset-0 z-[100] bg-gradient-to-b from-[#0F7A3A] via-[#0b5e2c] to-[#073d1c] flex flex-col items-center justify-center px-6 text-white transition-all duration-500 ${
+          splashFading
+            ? "opacity-0 scale-105 pointer-events-none"
+            : "opacity-100 scale-100"
+        }`}
+      >
+        <style>{`
+          @keyframes srLogoIn {
+            0% { opacity: 0; transform: scale(0.72); }
+            100% { opacity: 1; transform: scale(1); }
+          }
+          @keyframes srRingPulse {
+            0% { opacity: 0.55; transform: scale(0.95); }
+            100% { opacity: 0; transform: scale(1.38); }
+          }
+          @keyframes srTextUp {
+            0% { opacity: 0; transform: translateY(14px); }
+            100% { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes srBar {
+            0% { width: 0%; }
+            100% { width: 100%; }
+          }
+          .animate-sr-logo {
+            animation: srLogoIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          }
+          .animate-sr-ring {
+            animation: srRingPulse 1.5s ease-out infinite;
+          }
+          .animate-sr-text {
+            opacity: 0;
+            animation: srTextUp 0.6s ease-out 0.32s forwards;
+          }
+          .animate-sr-sub {
+            opacity: 0;
+            animation: srTextUp 0.6s ease-out 0.52s forwards;
+          }
+          .animate-sr-bar {
+            animation: srBar 1.8s ease-in-out forwards;
+          }
+        `}</style>
+
+        {/* Tombol Lewati di Pojok Kanan Atas */}
+        <button
+          type="button"
+          onClick={skipSplash}
+          className="absolute top-5 right-5 text-xs font-bold text-[#E8FFD7]/90 hover:text-white bg-white/10 hover:bg-white/20 px-3.5 py-1.5 rounded-full transition"
+        >
+          Lewati →
+        </button>
+
+        {/* Logo + Pendar Cahaya */}
+        <div className="relative flex items-center justify-center">
+          <div className="absolute w-32 h-32 rounded-full bg-[#E8FFD7]/25 animate-sr-ring" />
+          <div className="animate-sr-logo relative w-28 h-28 rounded-full bg-white p-1.5 shadow-2xl ring-8 ring-[#E8FFD7]/20">
+            <img
+              src="/logo.png"
+              alt="Surabaya Resto"
+              className="w-full h-full rounded-full object-cover"
+            />
+          </div>
+        </div>
+
+        {/* Judul & Tagline */}
+        <div className="animate-sr-text text-center mt-6">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Surabaya Resto
+          </h1>
+          <p className="mt-1.5 text-xs sm:text-sm font-bold text-[#E8FFD7] tracking-wide">
+            Dipercaya Sejak Tahun 2017
+          </p>
+        </div>
+
+        <p className="animate-sr-sub mt-1.5 text-[11px] sm:text-xs text-white/75 tracking-wide">
+          Cita Rasa Nusantara • Hay Sabi, Kairo
+        </p>
+
+        {/* Garis Progress Halus */}
+        <div className="mt-8 w-44 h-1 bg-white/20 rounded-full overflow-hidden">
+          <div className="h-full bg-[#E8FFD7] rounded-full animate-sr-bar" />
+        </div>
+      </div>
+    );
+  }
 
   // SLIDE PERTAMA (WELCOME / PROFIL, TIM BERTUGAS & RIWAYAT KATERING)
   if (showWelcome) {
