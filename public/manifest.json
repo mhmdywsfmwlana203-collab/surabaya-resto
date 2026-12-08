@@ -1,0 +1,25 @@
+{
+  "name": "Surabaya Resto",
+  "short_name": "Surabaya Resto",
+  "description": "Cita rasa masakan Nusantara autentik di Hay Sabi, Kairo.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F7A3A",
+  "theme_color": "#0F7A3A",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

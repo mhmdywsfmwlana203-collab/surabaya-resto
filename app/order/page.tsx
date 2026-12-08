@@ -165,6 +165,7 @@ const TRANSLATIONS = {
     profileBtn: "Profil & Katering",
     open: "● BUKA",
     closed: "● TUTUP",
+    soldOut: "HABIS / KOSONG",
     searchPlaceholder: "Cari ayam geprek, nasi goreng, mie, es teh...",
     closedTitle: "Surabaya Resto sedang TUTUP sementara.",
     openHours: "Jam operasional harian:",
@@ -268,6 +269,7 @@ const TRANSLATIONS = {
     profileBtn: "Profile & Catering",
     open: "● OPEN",
     closed: "● CLOSED",
+    soldOut: "SOLD OUT",
     searchPlaceholder: "Search fried chicken, fried rice, noodles, iced tea...",
     closedTitle: "Surabaya Resto is currently CLOSED.",
     openHours: "Daily opening hours:",
@@ -370,6 +372,7 @@ const TRANSLATIONS = {
     profileBtn: "نبذة عنا",
     open: "● مفتوح",
     closed: "● مغلق",
+    soldOut: "نفذت الكمية",
     searchPlaceholder: "ابحث عن دجاج، أرز مقلي، نودلز، شاي مثلج...",
     closedTitle: "مطعم سورابايا مغلق مؤقتاً الآن.",
     openHours: "ساعات العمل اليومية:",
@@ -589,6 +592,36 @@ function getDirectImageUrl(url?: string): string {
   return trimmed;
 }
 
+function getItemStatus(item: MenuItem): "tersedia" | "kosong" | "habis" {
+  const val = item.tersedia;
+  if (typeof val === "boolean") return val ? "tersedia" : "kosong";
+  if (val === undefined || val === null) return "tersedia";
+
+  const normalized = String(val).trim().toLowerCase();
+  if (["habis", "sold out", "soldout", "out of stock"].includes(normalized)) {
+    return "habis";
+  }
+  if (["kosong", "false", "0", "no", "tidak", "unavailable", "out"].includes(normalized)) {
+    return "kosong";
+  }
+  return "tersedia";
+}
+
+function isItemAvailable(item: MenuItem): boolean {
+  return getItemStatus(item) === "tersedia";
+}
+
+function getAvailabilityLabel(item: MenuItem, lang: Lang): string {
+  const status = getItemStatus(item);
+  if (lang === "en") {
+    return status === "tersedia" ? "AVAILABLE" : status === "kosong" ? "EMPTY" : "SOLD OUT";
+  }
+  if (lang === "ar") {
+    return status === "tersedia" ? "متوفر" : status === "kosong" ? "فارغ" : "نفذت الكمية";
+  }
+  return status.toUpperCase();
+}
+
 function StaffAvatar({
   src,
   name,
@@ -776,7 +809,7 @@ export default function OrderPage() {
   const minFreeOngkir = Number(config.min_free_ongkir) || 150;
   const ongkirSabiLE = Number(config.ongkir_sabi) || 5;
 
-  // Timer Animasi Intro (Splash Screen ~2 DETIK) - hanya sekali per sesi
+  // Timer Animasi Intro (Splash Screen) - hanya sekali per sesi
   useEffect(() => {
     try {
       if (sessionStorage.getItem("sr_intro_seen") === "1") {
@@ -887,7 +920,7 @@ export default function OrderPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const res = await fetch(API_URL);
+        const res = await fetch(`${API_URL}?_=${Date.now()}`, { cache: "no-store" });
         const data = await res.json();
         if (Array.isArray(data)) {
           setMenuItems(data);
@@ -962,13 +995,14 @@ export default function OrderPage() {
   }, [menuItems, selectedCategory, searchQuery]);
 
   const openItemModal = (item: MenuItem) => {
+    if (!isItemAvailable(item)) return;
     setActiveVariantItem(item);
     setSelectedVariantOpt("");
     setItemNoteInput("");
   };
 
   const confirmAddToCart = () => {
-    if (!activeVariantItem) return;
+    if (!activeVariantItem || !isItemAvailable(activeVariantItem)) return;
     const optKey = (activeVariantItem.opsi_varian || "").toLowerCase().trim();
     const hasOptions = Boolean(VARIANT_OPTIONS[optKey]);
 
@@ -1728,27 +1762,47 @@ export default function OrderPage() {
                 {recommendedItems.map((item) => {
                   const imgUrl = getDirectImageUrl(item.gambar);
                   const displayName = getMenuName(item);
+                  const available = isItemAvailable(item);
+                  const statusLabel = getAvailabilityLabel(item, lang);
                   return (
                     <div
                       key={`rec-${item.id}`}
-                      className="w-44 shrink-0 bg-white rounded-2xl p-2.5 shadow-sm border border-[#cbeaa8] flex flex-col justify-between gap-2"
+                      className={`w-44 shrink-0 bg-white rounded-2xl p-2.5 shadow-sm border flex flex-col justify-between gap-2 ${
+                        available
+                          ? "border-[#cbeaa8]"
+                          : "border-red-200 bg-slate-50/90 opacity-75"
+                      }`}
                     >
                       <div
                         onClick={() =>
+                          available &&
                           imgUrl &&
                           setLightboxImg({ src: imgUrl, title: displayName })
                         }
-                        className="w-full h-28 rounded-xl bg-[#f4ffeb] overflow-hidden flex items-center justify-center relative cursor-pointer"
+                        className={`w-full h-28 rounded-xl bg-[#f4ffeb] overflow-hidden flex items-center justify-center relative ${
+                          available && imgUrl ? "cursor-pointer" : "cursor-default"
+                        }`}
                       >
                         {imgUrl ? (
                           <img
                             src={imgUrl}
                             alt={displayName}
-                            className="w-full h-full object-cover"
+                            className={`w-full h-full object-cover ${
+                              !available ? "grayscale" : ""
+                            }`}
                           />
                         ) : (
                           <CategoryPlaceholder kategori={item.kategori} />
                         )}
+                      <span
+                        className={`absolute top-1.5 inset-x-1.5 text-[10px] font-extrabold text-center py-0.5 rounded-md shadow-xs ${
+                          available
+                            ? "bg-green-700/95 text-white"
+                            : "bg-red-600/95 text-white"
+                        }`}
+                      >
+                        {statusLabel}
+                      </span>
                       </div>
                       <div>
                         <p className="font-bold text-xs text-slate-900 line-clamp-1">
@@ -1758,16 +1812,28 @@ export default function OrderPage() {
                           {getMenuVariant(item)}
                         </p>
                       </div>
-                      <div className="flex items-center justify-between pt-1">
+                      <div className="flex items-center justify-between pt-1 gap-1">
                         <span className="font-extrabold text-xs text-[#0F7A3A]">
                           {formatPrice(item.harga_le, item.harga_idr)}
                         </span>
-                        <button
-                          onClick={() => openItemModal(item)}
-                          className="bg-[#0F7A3A] text-white p-1.5 rounded-lg hover:bg-[#0b5e2c]"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
+                        {available ? (
+                          <button
+                            type="button"
+                            onClick={() => openItemModal(item)}
+                            className="bg-[#0F7A3A] text-white p-1.5 rounded-lg hover:bg-[#0b5e2c]"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            aria-disabled="true"
+                            className="text-[10px] font-extrabold bg-red-100 text-red-700 px-2 py-1 rounded-lg cursor-not-allowed select-none"
+                          >
+                            {statusLabel}
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -1805,19 +1871,26 @@ export default function OrderPage() {
                 const hasVariantModal = Boolean(
                   VARIANT_OPTIONS[(item.opsi_varian || "").toLowerCase().trim()]
                 );
+                const available = isItemAvailable(item);
+                  const statusLabel = getAvailabilityLabel(item, lang);
 
                 return (
                   <div
                     key={item.id}
-                    className="bg-white rounded-2xl p-3 shadow-sm border border-[#cbeaa8] flex gap-3 items-stretch"
+                    className={`rounded-2xl p-3 shadow-sm border flex gap-3 items-stretch ${
+                      available
+                        ? "bg-white border-[#cbeaa8]"
+                        : "bg-slate-50/95 border-red-200 opacity-75"
+                    }`}
                   >
                     <div
                       onClick={() =>
+                        available &&
                         imgUrl &&
                         setLightboxImg({ src: imgUrl, title: displayName })
                       }
                       className={`w-24 h-24 rounded-xl bg-[#f4ffeb] border border-[#e0f5ce] shrink-0 overflow-hidden flex items-center justify-center relative ${
-                        imgUrl ? "cursor-pointer group" : ""
+                        available && imgUrl ? "cursor-pointer group" : "cursor-default"
                       }`}
                     >
                       {imgUrl ? (
@@ -1825,22 +1898,42 @@ export default function OrderPage() {
                           <img
                             src={imgUrl}
                             alt={displayName}
-                            className="w-full h-full object-cover"
+                            className={`w-full h-full object-cover ${
+                              !available ? "grayscale" : ""
+                            }`}
                           />
-                          <div className="absolute bottom-1 right-1 bg-black/50 text-white p-1 rounded-md opacity-80">
-                            <ZoomIn className="w-3 h-3" />
-                          </div>
+                          {available && (
+                            <div className="absolute bottom-1 right-1 bg-black/50 text-white p-1 rounded-md opacity-80">
+                              <ZoomIn className="w-3 h-3" />
+                            </div>
+                          )}
                         </>
                       ) : (
                         <CategoryPlaceholder kategori={item.kategori} />
+                      )}
+                      {!available && (
+                        <span className="absolute inset-x-1 bottom-1 bg-red-600 text-white text-[9px] font-extrabold text-center py-0.5 rounded-md shadow-xs">
+                          {statusLabel}
+                        </span>
                       )}
                     </div>
 
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div>
-                        <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#E8FFD7] text-[#0F7A3A] mb-1">
-                          {displayVariant}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                          <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#E8FFD7] text-[#0F7A3A]">
+                            {displayVariant}
+                          </span>
+                          <span
+                            className={`inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
+                              available
+                                ? "bg-green-100 text-green-700 border-green-200"
+                                : "bg-red-100 text-red-700 border-red-200"
+                            }`}
+                          >
+                            {statusLabel}
+                          </span>
+                        </div>
                         <h3 className="font-bold text-slate-900 text-sm leading-snug">
                           {displayName}
                         </h3>
@@ -1851,7 +1944,7 @@ export default function OrderPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 mt-1">
+                      <div className="flex items-center justify-between pt-2 mt-1 gap-1">
                         <div>
                           <span className="font-extrabold text-[#0F7A3A] text-sm">
                             {formatPrice(item.harga_le, item.harga_idr)}
@@ -1865,18 +1958,30 @@ export default function OrderPage() {
                           </span>
                         </div>
 
-                        <button
-                          onClick={() => openItemModal(item)}
-                          className="flex items-center gap-1 bg-[#0F7A3A] hover:bg-[#0b5e2c] text-white text-xs font-bold px-3 py-1.5 rounded-xl transition active:scale-95 relative"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          {hasVariantModal ? t.choose : t.add}
-                          {totalQty > 0 && (
-                            <span className="mx-1 bg-[#E8FFD7] text-[#0F7A3A] text-[10px] font-extrabold px-1.5 rounded-full">
-                              {totalQty}
-                            </span>
-                          )}
-                        </button>
+                        {available ? (
+                          <button
+                            type="button"
+                            onClick={() => openItemModal(item)}
+                            className="flex items-center gap-1 bg-[#0F7A3A] hover:bg-[#0b5e2c] text-white text-xs font-bold px-3 py-1.5 rounded-xl transition active:scale-95 relative"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            {hasVariantModal ? t.choose : t.add}
+                            {totalQty > 0 && (
+                              <span className="mx-1 bg-[#E8FFD7] text-[#0F7A3A] text-[10px] font-extrabold px-1.5 rounded-full">
+                                {totalQty}
+                              </span>
+                            )}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            aria-disabled="true"
+                            className="bg-red-100 text-red-700 border border-red-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-not-allowed select-none"
+                          >
+                            {statusLabel}
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
