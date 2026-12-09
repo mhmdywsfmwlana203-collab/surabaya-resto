@@ -995,14 +995,14 @@ export default function OrderPage() {
   }, [menuItems, selectedCategory, searchQuery]);
 
   const openItemModal = (item: MenuItem) => {
-    if (!isItemAvailable(item)) return;
+    if (!isStoreOpen || !isItemAvailable(item)) return;
     setActiveVariantItem(item);
     setSelectedVariantOpt("");
     setItemNoteInput("");
   };
 
   const confirmAddToCart = () => {
-    if (!activeVariantItem || !isItemAvailable(activeVariantItem)) return;
+    if (!isStoreOpen || !activeVariantItem || !isItemAvailable(activeVariantItem)) return;
     const optKey = (activeVariantItem.opsi_varian || "").toLowerCase().trim();
     const hasOptions = Boolean(VARIANT_OPTIONS[optKey]);
 
@@ -1106,6 +1106,7 @@ export default function OrderPage() {
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isStoreOpen) return;
     if (!customerName.trim()) return alert(t.alertName);
     if (orderType === "Delivery" && !addressInput.trim())
       return alert(t.alertAddress);
@@ -1763,6 +1764,7 @@ export default function OrderPage() {
                   const imgUrl = getDirectImageUrl(item.gambar);
                   const displayName = getMenuName(item);
                   const available = isItemAvailable(item);
+                  const canOrder = isStoreOpen && available;
                   const statusLabel = getAvailabilityLabel(item, lang);
                   return (
                     <div
@@ -1816,7 +1818,7 @@ export default function OrderPage() {
                         <span className="font-extrabold text-xs text-[#0F7A3A]">
                           {formatPrice(item.harga_le, item.harga_idr)}
                         </span>
-                        {available ? (
+                        {canOrder ? (
                           <button
                             type="button"
                             onClick={() => openItemModal(item)}
@@ -1829,9 +1831,13 @@ export default function OrderPage() {
                             type="button"
                             disabled
                             aria-disabled="true"
-                            className="text-[10px] font-extrabold bg-red-100 text-red-700 px-2 py-1 rounded-lg cursor-not-allowed select-none"
+                            className={`text-[10px] font-extrabold px-2 py-1 rounded-lg cursor-not-allowed select-none ${
+                              available
+                                ? "bg-slate-100 text-slate-600"
+                                : "bg-red-100 text-red-700"
+                            }`}
                           >
-                            {statusLabel}
+                            {isStoreOpen ? statusLabel : t.closed}
                           </button>
                         )}
                       </div>
@@ -1872,7 +1878,8 @@ export default function OrderPage() {
                   VARIANT_OPTIONS[(item.opsi_varian || "").toLowerCase().trim()]
                 );
                 const available = isItemAvailable(item);
-                  const statusLabel = getAvailabilityLabel(item, lang);
+                const canOrder = isStoreOpen && available;
+                const statusLabel = getAvailabilityLabel(item, lang);
 
                 return (
                   <div
@@ -1958,7 +1965,7 @@ export default function OrderPage() {
                           </span>
                         </div>
 
-                        {available ? (
+                        {canOrder ? (
                           <button
                             type="button"
                             onClick={() => openItemModal(item)}
@@ -1977,9 +1984,13 @@ export default function OrderPage() {
                             type="button"
                             disabled
                             aria-disabled="true"
-                            className="bg-red-100 text-red-700 border border-red-200 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-not-allowed select-none"
+                            className={`border text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl cursor-not-allowed select-none ${
+                              available
+                                ? "bg-slate-100 text-slate-600 border-slate-200"
+                                : "bg-red-100 text-red-700 border-red-200"
+                            }`}
                           >
-                            {statusLabel}
+                            {isStoreOpen ? statusLabel : t.closed}
                           </button>
                         )}
                       </div>
@@ -1997,8 +2008,12 @@ export default function OrderPage() {
         <div className="fixed bottom-4 inset-x-0 z-40 px-4">
           <div className="max-w-2xl mx-auto">
             <button
+              type="button"
+              disabled={!isStoreOpen}
               onClick={() => setIsCheckoutOpen(true)}
-              className="w-full bg-[#0F7A3A] hover:bg-[#0b5e2c] text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between transition active:scale-[0.99]"
+              className={`w-full bg-[#0F7A3A] hover:bg-[#0b5e2c] disabled:bg-slate-400 disabled:cursor-not-allowed text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between transition active:scale-[0.99] ${
+                !isStoreOpen ? "opacity-75" : ""
+              }`}
             >
               <div className="flex items-center gap-3">
                 <div className="bg-white/20 p-2 rounded-xl relative">
@@ -2015,7 +2030,7 @@ export default function OrderPage() {
                 </div>
               </div>
               <span className="font-bold text-xs sm:text-sm bg-white text-[#0F7A3A] px-4 py-2 rounded-xl">
-                {t.checkout}
+                {isStoreOpen ? t.checkout : t.closed}
               </span>
             </button>
           </div>
